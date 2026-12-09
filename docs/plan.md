@@ -320,14 +320,14 @@ Each milestone is also a GitHub issue with its acceptance checks.
 
 | M | Name | Builder | Delivers |
 |---|---|---|---|
-| M0 | Skeleton and source guards | Opus | layout, vendored three r187, import map, `tools/serve.js`, `tools/fetch-wiki.js`, `package.json` with test and serve scripts and no deps; sources, quotes, sections and checklist-format tests; F3 overlay; blank sky renders |
-| M1 | Ocean, sky, camera | Opus | Gerstner ocean to the horizon, fog, sky, sun, night; `core/waves.js` twin and buoyancy; shot system; sea states; sheet `ocean` |
-| M2 | Shape kit and ships | Opus | kit (2D and 3D), compile, carrack and caravel builders, fleet-1492 instances, billowing sails, flags, neutral rigging, wakes, turning, lombard prop; checklist-coverage test; sheet `ships` |
-| M3 | Figures, birds, effects | Opus | figure rig and poses (idle, walk, haul, point, look, reach, gather, fire), deck life, footstep events, flock, artefacts, the light, smoke, flash, splash, ink marks; sheet `figures` and `fx` |
-| M4 | Paper UI and prompts | Opus | paper shader, font sheet, text layout, briefing, caption, strip, prompt plate (6 kinds), input, timeline, actions, HTML source panel; dummy chapter; sheet `ui` |
-| M5 | Foley | Opus | engine, synth blocks, the crossing's recipes, beds driven by sea and wind, positional audio, mute; sheet `sounds` |
-| M6 | "The crossing" playable | Opus | chapter 2 end to end per §9.2 and §6.2; Jeppe plays it; tuning pass |
-| M7 | "Departure" (content only) | Sonnet (trial) | chapter 1 placed before The crossing; new props and insets only; the PR compares quality and tokens with M6 |
+| M0 (#1) | Skeleton and source guards | Opus | layout, vendored three r187, import map, `tools/serve.js`, `tools/fetch-wiki.js`, `package.json` with test and serve scripts and no deps; sources, quotes, sections and checklist-format tests; F3 overlay; blank sky renders |
+| M1 (#2) | Ocean, sky, camera | Opus | Gerstner ocean to the horizon, fog, sky, sun, night; `core/waves.js` twin and buoyancy; shot system; sea states; sheet `ocean` |
+| M2 (#3) | Shape kit and ships | Opus | kit (2D and 3D), compile, carrack and caravel builders, fleet-1492 instances, billowing sails, flags, neutral rigging, wakes, turning, lombard prop; checklist-coverage test; sheet `ships` |
+| M3 (#4) | Figures, birds, effects | Opus | figure rig and poses (idle, walk, haul, point, look, reach, gather, fire), deck life, footstep events, flock, artefacts, the light, smoke, flash, splash, ink marks; sheet `figures` and `fx` |
+| M4 (#5) | Paper UI and prompts | Opus | paper shader, font sheet, text layout, briefing, caption, strip, prompt plate (6 kinds), input, timeline, actions, HTML source panel; dummy chapter; sheet `ui` |
+| M5 (#6) | Foley | Opus | engine, synth blocks, the crossing's recipes, beds driven by sea and wind, positional audio, mute; sheet `sounds` |
+| M6 (#7) | "The crossing" playable | Opus | chapter 2 end to end per §9.2 and §6.2; Jeppe plays it; tuning pass |
+| M7 (#8) | "Departure" (content only) | Sonnet (trial) | chapter 1 placed before The crossing; new props and insets only; the PR compares quality and tokens with M6 |
 
 Later (no issues yet): chapters 3–5, voyages 2–4, Background, Legacy, route map, music, narration,
 a second article.
