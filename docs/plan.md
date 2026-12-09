@@ -346,3 +346,8 @@ From the checklists, each with a recommendation:
 6. **Trade-wind look:** main gives only the planned northeast trade wind; the Trade winds article
    adds steadiness and cumulus clouds. → Use them, marked as from the secondary article.
 7. **Mutiny on the Santa María, and Triana at the Pinta's bow:** neither is stated. → Yes, marked neutral.
+8. **Lucayan and Taíno skin tone:** no source gives an absolute tone. The only statement is
+   Columbus's impression, reported in the Lucayan article: "intermediate in skin color between
+   Europeans and Africans". `taino.md` currently says "same palette range as every other figure".
+   → Follow the source: one step darker than the Spanish crew, with the quote shown in the source
+   panel as Columbus's impression.
