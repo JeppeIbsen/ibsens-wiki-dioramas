@@ -4,10 +4,11 @@
  */
 import { DAY, NIGHT } from '../assets/skies.js';
 import { TRADE } from '../assets/sea-states.js';
-import { directionFromBearing } from './core/compass.js';
 import { createFrameStats, formatFrameReport, recordFrame, summarizeFrames } from './core/frame-stats.js';
+import { computeShotPose, readShot } from './core/shot-pose.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
 import { createPerfOverlay, showPerfReport, togglePerfOverlay } from './render/perf-overlay.js';
+import { applyShotPose } from './render/shots.js';
 import { createStage, readRenderCounts, readViewport, renderStage, resizeStage } from './render/stage.js';
 import { bindHotkeys } from './ui/hotkeys.js';
 
@@ -33,9 +34,6 @@ function buildSea(stage) {
   const night = new URLSearchParams(location.search).get('light') === 'night';
   const time = { dayOfYear: 293, hour: night ? 22 : 15, latitudeDeg: 26 };
   applySetting(env, { light: night ? NIGHT : DAY, sea: TRADE, time });
-  const eye = directionFromBearing(40, 4);
-  stage.camera.position.set(eye.x * 340, eye.y * 340, eye.z * 340);
-  stage.camera.lookAt(0, 0, 0);
   return env;
 }
 
@@ -70,7 +68,12 @@ function startDiorama() {
   new ResizeObserver(() => resizeStage(stage)).observe(stage.renderer.domElement);
   bindHotkeys(window, { F3: () => togglePerfOverlay(overlay) });
   const env = buildSea(stage);
-  startFrameLoop(stage, overlay, (t) => updateEnvironment(env, stage.camera, readViewport(stage), t));
+  const shot = readShot(['medium', 'origin', { bearingDeg: 130, drift: 1 }]);
+  const target = { x: 0, y: 0, z: 0, headingDeg: 270 };
+  startFrameLoop(stage, overlay, (t) => {
+    applyShotPose(stage.camera, computeShotPose(shot, target, t));
+    updateEnvironment(env, stage.camera, readViewport(stage), t);
+  });
 }
 
 startDiorama();
