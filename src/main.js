@@ -1,18 +1,23 @@
 // @ts-check
 /**
  * Wiring only: build the modules and start the frame loop.
- * Until chapters exist (M6) the page shows the fleet of the crossing under sail, crews at work and
- * a flock passing over now and then (src/demo.js).
+ * Until chapters exist (M6) the page shows the fleet of the crossing under sail, crews at work, a
+ * flock passing over now and then, artefacts afloat and, at night, the light ahead (src/demo.js).
  * URL parameters pick a setting and hold one shot, e.g. ?setting=trade-night&shot=medium&ship=pinta.
  */
 import { SETTINGS } from '../assets/settings.js';
-import { BIRDS, FIGURES, SHIPS } from '../content/columbus/cast.js';
+import { BIRDS, FIGURES, SEA_PROPS, SHIPS } from '../content/columbus/cast.js';
 import { SHOT_KINDS, computeShotPose, readShot } from './core/shot-pose.js';
-import { DEMO_COURSE, DEMO_FLEET, FLOCK_PASS, demoGoalHeading, demoShotAt, flockPassRoute, startCourse } from './demo.js';
+import {
+  ARTEFACT_SPOTS, DEMO_COURSE, DEMO_FLEET, FLOCK_PASS, LIGHT_EVERY,
+  demoGoalHeading, demoShotAt, flockPassRoute, loopAhead, pointNear, startCourse,
+} from './demo.js';
 import { CLOTH_TIME } from './render/compile.js';
 import { boardCrew, drawCrew, stepCrew } from './render/crew.js';
+import { createDrifter, drift } from './render/drift.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
 import { drawFlockActor, releaseFlock } from './render/flock.js';
+import { createGlowView, showGlow } from './render/glow.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
 import { createShipActor, fadeRopes, sailShip } from './render/ships.js';
@@ -58,6 +63,21 @@ function launchFleet(scene) {
   });
 }
 
+/**
+ * Sets the artefacts afloat near the Santa María's track.
+ * @param {import('three').Scene} scene
+ * @param {import('./core/sailing.js').Course} lead
+ */
+function floatArtefacts(scene, lead) {
+  const ids = Object.keys(SEA_PROPS).filter((id) => SEA_PROPS[id].type === 'artefact');
+  return ids.map((id, i) => {
+    const spot = ARTEFACT_SPOTS[i % ARTEFACT_SPOTS.length];
+    const d = createDrifter(id, /** @type {any} */ (SEA_PROPS[id]), { ...pointNear(lead, spot.ahead, spot.starboard), headingDeg: i * 67 });
+    scene.add(d.compiled.object);
+    return { d, spot };
+  });
+}
+
 /** Builds everything and starts the diorama. */
 function startDiorama() {
   const stage = createStage(findCanvas());
@@ -71,6 +91,10 @@ function startDiorama() {
   const fleet = launchFleet(stage.scene);
   const flock = releaseFlock(stage.scene, BIRDS.flock.settings, BIRDS, flockPassRoute(fleet[0].actor.course, 0), 1007);
   let flockPass = 0;
+  const artefacts = floatArtefacts(stage.scene, fleet[0].actor.course);
+  const light = createGlowView(/** @type {any} */ (SEA_PROPS.light.settings));
+  stage.scene.add(light.points);
+  const night = env.sunLight.intensity === 0;
   startFrameLoop(stage, overlay, (t, dt) => {
     CLOTH_TIME.value = t;
     const sea = { waves: env.ocean.waves, wind: env.wind, foam: env.foam };
@@ -91,6 +115,11 @@ function startDiorama() {
       flock.route = flockPassRoute(fleet[0].actor.course, t);
     }
     drawFlockActor(flock, t, stage.camera);
+    for (const a of artefacts) {
+      a.d.place = { ...a.d.place, ...loopAhead(fleet[0].actor.course, a.d.place, a.spot) };
+      drift(a.d, env.ocean.waves, env.wind, t, dt);
+    }
+    if (night) showGlow(light, fleet[0].actor.course, stage.camera, (t % LIGHT_EVERY) - 4);
     updateEnvironment(env, stage.camera, readViewport(stage), t);
     renderStage(stage);
   });

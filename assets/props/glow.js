@@ -10,7 +10,8 @@ import { part } from '../../src/kit/part.js';
  * @typedef {object} GlowSettings
  * @property {string} colour palette name
  * @property {number} pixels diameter on screen, halo included
- * @property {number} distance metres ahead of whoever sees it
+ * @property {number} distance metres from whoever sees it
+ * @property {number} bearingDeg where, from that observer's heading (positive: to starboard)
  * @property {number} height metres above the sea at its lowest
  * @property {number} rise metres it rises and falls
  * @property {number} period seconds of one rise and fall

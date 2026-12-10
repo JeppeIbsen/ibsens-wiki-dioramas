@@ -53,7 +53,8 @@ export function createGlowView(settings) {
 }
 
 /**
- * Places the light ahead of an observer, as it is `since` seconds after it first showed.
+ * Places the light out from an observer (its distance and bearing from the observer's heading), as
+ * it is `since` seconds after it first showed.
  * @param {GlowView} view
  * @param {{ x: number, z: number, headingDeg: number }} observer
  * @param {THREE.Camera} camera
@@ -63,7 +64,7 @@ export function showGlow(view, observer, camera, since) {
   const { lift, brightness } = glowAt(view.settings, since);
   view.points.visible = brightness > 0;
   if (!view.points.visible) return;
-  const ahead = vectorFromBearing(observer.headingDeg);
+  const ahead = vectorFromBearing(observer.headingDeg + view.settings.bearingDeg);
   const x = observer.x + ahead.x * view.settings.distance;
   const z = observer.z + ahead.z * view.settings.distance;
   const far = Math.hypot(x - camera.position.x, z - camera.position.z);

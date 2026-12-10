@@ -89,7 +89,7 @@ export const SEA_PROPS = {
   'artefact-2': artefact({ shape: 'slab', length: 1.1, tags: ['sea.artefacts'] }),
   'artefact-3': artefact({ shape: 'lump', length: 0.7, tags: ['sea.artefacts'] }),
   'artefact-4': artefact({ shape: 'bar', length: 0.9, tags: ['sea.artefacts'] }),
-  'light': glow({ colour: 'candle', pixels: 9, distance: 6000, height: 3, rise: 10, period: 3.2, lasts: 24, tags: ['light.candle'] }),
+  'light': glow({ colour: 'candle', pixels: 9, distance: 6000, bearingDeg: 20, height: 3, rise: 10, period: 3.2, lasts: 24, tags: ['light.candle'] }),
 };
 
 /** @type {Readonly<Record<string, import('../../src/kit/part.js').Asset>>} */
