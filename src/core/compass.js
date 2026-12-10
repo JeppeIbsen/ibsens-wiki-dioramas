@@ -34,3 +34,15 @@ export function bearingFromVector(x, z) {
 export function towardFrom(fromDeg) {
   return (fromDeg + 180) % 360;
 }
+
+/**
+ * Unit vector toward a bearing and an elevation above the horizon.
+ * @param {number} bearingDeg
+ * @param {number} elevationDeg
+ * @returns {{ x: number, y: number, z: number }}
+ */
+export function directionFromBearing(bearingDeg, elevationDeg) {
+  const flat = vectorFromBearing(bearingDeg);
+  const c = Math.cos(elevationDeg * DEG);
+  return { x: flat.x * c, y: Math.sin(elevationDeg * DEG), z: flat.z * c };
+}
