@@ -13,7 +13,7 @@ import { HAND_PROPS, POSES } from './poses.js';
 /** An adult of 1.76 m. Arms and legs are a little thick so they read at a few pixels. */
 const BASE_RIG = {
   sole: 0.04, foot: 0.22, shin: 0.44, thigh: 0.44, torso: 0.52, neck: 0.08, head: 0.12,
-  upperArm: 0.3, forearm: 0.3, torsoWidth: 0.36, armWidth: 0.13, legWidth: 0.16, footWidth: 0.08,
+  upperArm: 0.3, forearm: 0.3, torsoWidth: 0.36, armWidth: 0.15, legWidth: 0.17, footWidth: 0.08,
 };
 const BASE_HEIGHT = 1.76;
 

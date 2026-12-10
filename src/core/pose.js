@@ -238,7 +238,7 @@ export function solveFigure(rig, j) {
   const legA = solveLeg(rig, hip, j.hipA, j.kneeA, 'A');
   const legB = solveLeg(rig, hip, j.hipB, j.kneeB, 'B');
   /** @type {Limb} */
-  const torso = { name: 'torso', from: step(hip, up, -0.06), to: step(shoulder, up, 0.04), width: rig.torsoWidth, paint: 'garment', layer: 0, far: false };
+  const torso = { name: 'torso', from: step(hip, up, -0.06), to: step(shoulder, up, rig.neck), width: rig.torsoWidth, paint: 'garment', layer: 0, far: false };
   const limbs = [...armB.limbs, ...legB.limbs, torso, ...legA.limbs, ...armA.limbs];
   const shape = { limbs, head: { at: head, radius: rig.head }, hand: { at: armA.hand, angleDeg: armA.angleDeg }, top: head[1] + rig.head };
   return liftShape(shape, rig.sole - Math.min(legA.ankle[1], legB.ankle[1]));
