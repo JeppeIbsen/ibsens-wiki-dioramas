@@ -66,10 +66,14 @@ src/
     text-layout.js      word wrap and line reveal, with an injected measure function
     rng.js              seeded random numbers (variation, repeatable sheets)
     schema.js           validates chapter, beat and asset data
-    checklist.js        parses checklist markdown
+    checklist.js        parses checklist markdown and checks its quotes
+    quotes.js           verbatim quote match (whitespace runs ignored, … splits)
+    sections.js         article sections by "== Heading =="; which section holds a quote
+    frame-stats.js      numbers for the F3 overlay
   kit/                  PURE shape kit: primitives → plain data (§5.1)
   render/               three.js side
     stage.js            renderer, scenes, resize, render passes
+    perf-overlay.js     F3 overlay (HTML: a developer tool, not paper UI)
     shots.js            camera shots from beat data
     ocean.js  sky.js    ocean mesh and shader; sky, sun, fog, night
     compile.js          kit data → merged BufferGeometry per rigid part
@@ -84,6 +88,7 @@ src/
   ui/
     input.js            keyboard and mouse → prompt-logic
     source-panel.js     HTML panel: quote, section, revision, checklist sources, conflicts
+    hotkeys.js          global keys (F3 now; Tab, M, Esc in M4)
 assets/                 reusable across articles
   ships/ figures/ birds/ props/   type builders (§5.2)
   sounds/               foley recipes (§8)
@@ -96,7 +101,7 @@ content/<article>/
 tools/
   serve.js              zero-dependency static server
   fetch-wiki.js         pins a Wikipedia article into content/<article>/source/
-tests/                  node --test
+tests/                  node --test "tests/**/*.test.js"; helpers/ and fixtures/ beside them
 ```
 
 Data flows one way: `content/` → `core/timeline` → actions → `render/` and `audio/`.
