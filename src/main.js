@@ -1,17 +1,20 @@
 // @ts-check
 /**
  * Wiring only: build the modules and start the frame loop.
- * Until chapters exist (M6) the page shows the sea with the M1 test box. URL parameters pick a
- * setting and a shot, e.g. ?setting=trade-night&shot=medium.
+ * Until chapters exist (M6) the page shows the fleet of the crossing under sail (src/demo.js).
+ * URL parameters pick a setting and hold one shot, e.g. ?setting=trade-night&shot=medium&ship=pinta.
  */
 import { SETTINGS } from '../assets/settings.js';
+import { SHIPS } from '../content/columbus/cast.js';
 import { SHOT_KINDS, computeShotPose, readShot } from './core/shot-pose.js';
+import { DEMO_COURSE, DEMO_FLEET, demoGoalHeading, demoShotAt, startCourse } from './demo.js';
+import { CLOTH_TIME } from './render/compile.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
+import { createShipActor, fadeRopes, sailShip } from './render/ships.js';
 import { applyShotPose } from './render/shots.js';
 import { createStage, readViewport, renderStage, resizeStage } from './render/stage.js';
-import { createFloatingBox, rideWaves } from './render/test-box.js';
 import { bindHotkeys } from './ui/hotkeys.js';
 
 /**
@@ -25,17 +28,31 @@ function findCanvas() {
 }
 
 /**
- * Reads ?setting= and ?shot=, falling back to the trade-wind day in a wide shot.
- * @returns {{ setting: string, shot: string }}
+ * Reads ?setting=, ?shot= and ?ship=. Without ?shot= the camera cycles through the demo shots.
+ * @returns {{ setting: string, shot: import('./demo.js').ShotData | null }}
  */
 function readViewChoice() {
   const params = new URLSearchParams(location.search);
   const setting = params.get('setting') ?? '';
-  const shot = params.get('shot') ?? '';
+  const kind = params.get('shot') ?? '';
+  const ship = params.get('ship') ?? '';
+  const target = DEMO_FLEET.some((s) => s.id === ship) ? ship : 'santa-maria';
   return {
     setting: Object.hasOwn(SETTINGS, setting) ? setting : 'trade-day',
-    shot: Object.hasOwn(SHOT_KINDS, shot) ? shot : 'wide',
+    shot: Object.hasOwn(SHOT_KINDS, kind) ? [kind, target, { bearingDeg: 100, drift: 0.2 }] : null,
   };
+}
+
+/**
+ * Builds the fleet and adds it to the scene.
+ * @param {import('three').Scene} scene
+ */
+function launchFleet(scene) {
+  return DEMO_FLEET.map((slot) => {
+    const actor = createShipActor(slot.id, SHIPS[slot.id], startCourse(slot));
+    scene.add(actor.compiled.object, actor.wakeView.mesh);
+    return { actor, phase: slot.phase };
+  });
 }
 
 /** Builds everything and starts the diorama. */
@@ -48,12 +65,16 @@ function startDiorama() {
   const choice = readViewChoice();
   const env = createEnvironment(stage.scene);
   applySetting(env, SETTINGS[choice.setting]);
-  const box = createFloatingBox({ x: 0, z: 0, headingDeg: 270 });
-  stage.scene.add(box.object);
-  const shot = readShot([choice.shot, 'test-box', { bearingDeg: 120, drift: 0.4 }]);
+  const fleet = launchFleet(stage.scene);
   startFrameLoop(stage, overlay, (t, dt) => {
-    rideWaves(box, env.ocean.waves, t, dt);
-    applyShotPose(stage.camera, computeShotPose(shot, { ...box.place, y: 0 }, t));
+    CLOTH_TIME.value = t;
+    const sea = { waves: env.ocean.waves, wind: env.wind, foam: env.foam };
+    for (const { actor, phase } of fleet) sailShip(actor, sea, demoGoalHeading(t, phase), t, dt);
+    const { data, since } = choice.shot ? { data: choice.shot, since: t } : demoShotAt(t);
+    const target = fleet.find((s) => s.actor.id === data[1])?.actor ?? fleet[0].actor;
+    const place = { x: target.course.x, y: 0, z: target.course.z, headingDeg: DEMO_COURSE.headingDeg };
+    applyShotPose(stage.camera, computeShotPose(readShot(data), place, since));
+    for (const { actor } of fleet) fadeRopes(actor, stage.camera);
     updateEnvironment(env, stage.camera, readViewport(stage), t);
     renderStage(stage);
   });

@@ -26,6 +26,7 @@ import { applySkyLook, createSkyUniforms } from './sky-uniforms.js';
  * @property {THREE.DirectionalLight} sunLight
  * @property {THREE.HemisphereLight} skyLight
  * @property {{ x: number, z: number }} wind velocity in metres per second
+ * @property {string} foam foam colour of the current light, sRGB hex (wakes use it)
  */
 
 /** Built wave sets per sea state, so switching settings every frame (the sheet) stays cheap. */
@@ -61,7 +62,7 @@ export function createEnvironment(scene) {
   const sunLight = new THREE.DirectionalLight();
   const skyLight = new THREE.HemisphereLight();
   scene.add(sky.mesh, ocean.mesh, sunLight, sunLight.target, skyLight);
-  return { skyUniforms, sky, ocean, sunLight, skyLight, wind: { x: 0, z: 0 } };
+  return { skyUniforms, sky, ocean, sunLight, skyLight, wind: { x: 0, z: 0 }, foam: '#ffffff' };
 }
 
 /**
@@ -90,6 +91,7 @@ export function applySetting(env, setting) {
   setLights(env, setting.light, sun);
   setHeavens(env.sky, setting.light.heavens, northStarDirection(setting.time.latitudeDeg));
   setOceanLook(env.ocean, setting.light.sea);
+  env.foam = setting.light.sea.foam;
   const toward = vectorFromBearing(towardFrom(setting.sea.wind.fromDeg));
   env.wind = { x: toward.x * setting.sea.wind.speed, z: toward.z * setting.sea.wind.speed };
   const { waves, ripples } = buildSea(setting.sea);

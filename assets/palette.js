@@ -7,12 +7,12 @@
 
 /** @type {Readonly<Record<string, string>>} */
 export const PALETTE = Object.freeze({
-  'hull': '#4a3222',
-  'hull-seam': '#3f2a1c',
-  'hull-low': '#3a2a1e',
-  'wale': '#2a1c13',
+  'hull': '#5c3f2a',
+  'hull-seam': '#4f3524',
+  'hull-low': '#46321f',
+  'wale': '#30211a',
   'deck': '#7a5c3e',
-  'rail': '#33231a',
+  'rail': '#3c291d',
   'spar': '#5e4430',
   'sail': '#e6dcc6',
   'rope': '#3a3128',

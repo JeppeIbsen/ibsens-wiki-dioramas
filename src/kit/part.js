@@ -27,6 +27,13 @@
 
 /** @typedef {Part | import('./solids.js').Solid | import('./solids.js').Strands} Shape */
 
+/**
+ * @typedef {object} Asset what a type builder returns (ships add their hull and form)
+ * @property {string} type e.g. 'carrack', 'flag'
+ * @property {Record<string, unknown>} settings as given, with defaults filled in
+ * @property {Part} root
+ */
+
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**

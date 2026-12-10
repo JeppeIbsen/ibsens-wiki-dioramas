@@ -1,7 +1,8 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAST } from '../content/columbus/cast.js';
+import { CAST, SHIPS } from '../content/columbus/cast.js';
+import { walkParts } from '../src/kit/part.js';
 
 test('cast: the fleet of 1492 has the sizes and rigs of fleet-1492.md', () => {
   const s = (/** @type {string} */ id) => CAST[id].settings;
@@ -16,6 +17,15 @@ test('cast: the fleet of 1492 has the sizes and rigs of fleet-1492.md', () => {
 });
 
 test('cast: Santa María is the largest of the three', () => {
-  const deck = (/** @type {string} */ id) => Number(CAST[id].settings.deck);
+  const deck = (/** @type {string} */ id) => Number(SHIPS[id].settings.deck);
   assert.ok(deck('santa-maria') > deck('pinta') && deck('pinta') > deck('nina'));
+});
+
+test('cast: the Pinta carries the lombard at her rail; the flags are props', () => {
+  /** @type {string[]} */
+  const names = [];
+  walkParts(SHIPS.pinta.root, (p) => names.push(p.name));
+  assert.ok(names.includes('lombard-mount') && names.includes('tube'));
+  assert.ok(!JSON.stringify(SHIPS['nina'].root).includes('lombard'));
+  assert.deepEqual([CAST['royal-flag'].type, CAST['captains-flag'].type], ['flag', 'flag']);
 });

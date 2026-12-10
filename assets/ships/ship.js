@@ -5,6 +5,7 @@
  */
 import { part } from '../../src/kit/part.js';
 import { buildCastle } from './castles.js';
+import { deckAt, railPoint } from './hull-form.js';
 import { buildHull } from './hull.js';
 import { buildBowsprit, buildMast, buildShrouds, buildStays } from './rig.js';
 
@@ -30,6 +31,7 @@ import { buildBowsprit, buildMast, buildShrouds, buildStays } from './rig.js';
  * @property {Record<string, unknown>} settings
  * @property {import('../../src/kit/part.js').Part} root
  * @property {{ length: number, beam: number }} hull what buoyancy samples
+ * @property {HullForm} form where decks and rails are, for mounting props
  */
 
 /**
@@ -74,5 +76,19 @@ export function buildShip(spec) {
     buildBowsprit(form, spec.bowsprit),
     part('rigging', [0, 0, 0], [buildShrouds(form, spec.masts), buildStays(form, spec.masts, spec.bowsprit)]),
   ]);
-  return { type: spec.type, settings: spec.settings, root, hull: { length: form.length, beam: form.beam } };
+  return { type: spec.type, settings: spec.settings, root, hull: { length: form.length, beam: form.beam }, form };
+}
+
+/**
+ * Mounts a prop on deck against the rail at u, pointing outboard; the prop's own -z points out.
+ * @param {ShipAsset} ship
+ * @param {{ type: string, root: import('../../src/kit/part.js').Part }} prop
+ * @param {{ u: number, side: 1 | -1, inset: number, tags: string[] }} place inset: metres inboard of the rail
+ * @returns {ShipAsset}
+ */
+export function mountOnRail(ship, prop, place) {
+  const [x, , z] = railPoint(ship.form, place.u, place.side);
+  const at = /** @type {[number, number, number]} */ ([x - place.side * place.inset, deckAt(ship.form, place.u), z]);
+  const mount = part(`${prop.type}-mount`, at, [prop.root], { turnDeg: [0, -90 * place.side, 0], tags: place.tags });
+  return { ...ship, root: { ...ship.root, children: [...ship.root.children, mount] } };
 }
