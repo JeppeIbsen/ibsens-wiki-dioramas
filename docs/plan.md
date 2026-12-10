@@ -36,7 +36,7 @@ for visual detail, plug in as content.
 | Audience | Adults; historical accuracy first. |
 | Platform | Desktop Chrome, 1080p, keyboard and mouse. No touch. |
 | Text | Only verbatim article text, shortened only with "…", under a date and section header. Exact quote and section link in the HTML source panel. |
-| Strictness | Pinned revisions. Quotes are tested word for word. Precedence: main article, then the thing's own article, then its type article, then the value stated most often. Checklists never contradict main. Conflicts are reported to Jeppe. |
+| Strictness | Pinned revisions. Quotes are tested word for word. Precedence: main article, then the thing's own article, then its type article, then the value stated most often. Checklists never contradict main. The builder settles conflicts and gaps (§14) and lists them in the PR. |
 | Violence | Animation only, tiny gore allowed, no prompt. |
 | Interaction | RDR2-style prompts in the world, next to the actor. No timer, no failure, no score. History is fixed; how well you press only changes the reaction's flavour. |
 | Camera | Perspective, chosen per beat (per story, per article). Vast ocean, tiny figures. |
@@ -66,10 +66,14 @@ src/
     text-layout.js      word wrap and line reveal, with an injected measure function
     rng.js              seeded random numbers (variation, repeatable sheets)
     schema.js           validates chapter, beat and asset data
-    checklist.js        parses checklist markdown
+    checklist.js        parses checklist markdown and checks its quotes
+    quotes.js           verbatim quote match (whitespace runs ignored, … splits)
+    sections.js         article sections by "== Heading =="; which section holds a quote
+    frame-stats.js      numbers for the F3 overlay
   kit/                  PURE shape kit: primitives → plain data (§5.1)
   render/               three.js side
     stage.js            renderer, scenes, resize, render passes
+    perf-overlay.js     F3 overlay (HTML: a developer tool, not paper UI)
     shots.js            camera shots from beat data
     ocean.js  sky.js    ocean mesh and shader; sky, sun, fog, night
     compile.js          kit data → merged BufferGeometry per rigid part
@@ -84,6 +88,7 @@ src/
   ui/
     input.js            keyboard and mouse → prompt-logic
     source-panel.js     HTML panel: quote, section, revision, checklist sources, conflicts
+    hotkeys.js          global keys (F3 now; Tab, M, Esc in M4)
 assets/                 reusable across articles
   ships/ figures/ birds/ props/   type builders (§5.2)
   sounds/               foley recipes (§8)
@@ -96,7 +101,7 @@ content/<article>/
 tools/
   serve.js              zero-dependency static server
   fetch-wiki.js         pins a Wikipedia article into content/<article>/source/
-tests/                  node --test
+tests/                  node --test "tests/**/*.test.js"; helpers/ and fixtures/ beside them
 ```
 
 Data flows one way: `content/` → `core/timeline` → actions → `render/` and `audio/`.
@@ -332,22 +337,20 @@ Each milestone is also a GitHub issue with its acceptance checks.
 Later (no issues yet): chapters 3–5, voyages 2–4, Background, Legacy, route map, music, narration,
 a second article.
 
-## 14. Open questions for Jeppe
+## 14. Content decisions (10 Dec 2026)
 
-From the checklists, each with a recommendation:
-1. **Niña after La Gomera:** main says "re-rigged to standard square sails", while the caravela
-   redonda kept lateen sails aft. → All square (main, read literally); the panel notes the redonda.
-2. **Niña decked or open:** some authorities in the Pinta article call her open. → Decked (Caravel
-   article: later types "had two or three masts and decks").
-3. **Niña's masts:** "often said" three, possibly four. → Three.
-4. **Lombard mount and length:** unsourced. → A plain tube of about 1.5 m on a low block at the
-   Pinta's rail, marked "Not stated".
-5. **Neutral detail (§5.2):** generic shrouds and hull seams drawn as texture. → Yes.
-6. **Trade-wind look:** main gives only the planned northeast trade wind; the Trade winds article
-   adds steadiness and cumulus clouds. → Use them, marked as from the secondary article.
-7. **Mutiny on the Santa María, and Triana at the Pinta's bow:** neither is stated. → Yes, marked neutral.
-8. **Lucayan and Taíno skin tone:** no source gives an absolute tone. The only statement is
-   Columbus's impression, reported in the Lucayan article: "intermediate in skin color between
-   Europeans and Africans". `taino.md` currently says "same palette range as every other figure".
-   → Follow the source: one step darker than the Spanish crew, with the quote shown in the source
-   panel as Columbus's impression.
+The engine is article-agnostic, so Jeppe does not want to settle small content questions. The
+builder decides them: precedence first (§3), then a neutral choice. The checklist records the
+choice and the PR lists it. These were the open questions from the checklists:
+
+1. **Niña after La Gomera:** all square sails on three masts (main, read literally). The panel notes
+   the caravela redonda.
+2. **Niña decked or open:** decked (Caravel article: later types "had two or three masts and decks").
+3. **Niña's masts:** three.
+4. **Lombard:** a plain tube of about 1.5 m on a low block at the Pinta's rail, marked "Not stated".
+5. **Neutral detail (§5.2):** yes, generic shrouds and hull seams as texture.
+6. **Trade-wind look:** one steady northeast wind and a few shallow cumulus, marked as from the
+   Trade winds article.
+7. **Mutiny on the Santa María, Triana at the Pinta's bow:** yes, marked neutral.
+8. **Lucayan and Taíno skin tone:** one step darker than the Spanish crew, following the only
+   statement (Columbus's impression, in the Lucayan article); the source panel shows that quote.

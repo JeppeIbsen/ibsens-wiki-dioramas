@@ -7,7 +7,8 @@ detail traces to a sourced checklist.
 **First article:** [Voyages of Christopher Columbus](https://en.wikipedia.org/wiki/Voyages_of_Christopher_Columbus)
 (pinned revision 1390130458).
 
-Status: planning. See [docs/plan.md](docs/plan.md) and the milestone issues.
+Status: M0 (skeleton and source guards) done; the page shows an empty sky. Next: M1, the ocean.
+See [docs/plan.md](docs/plan.md) and the milestone issues.
 
 ## Play (from M0 on)
 

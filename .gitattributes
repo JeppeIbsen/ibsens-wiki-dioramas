@@ -2,3 +2,7 @@
 *.woff2 binary
 *.ttf binary
 *.otf binary
+
+# Vendored code: no diffs, not counted in language stats
+vendor/** linguist-vendored
+vendor/**/*.js -diff
