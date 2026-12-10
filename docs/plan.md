@@ -2,6 +2,7 @@
 
 This is the canonical plan, written by Opus on 9 Dec 2026 after a grilling session with Jeppe.
 If the plan turns out wrong, change this file in the same PR and say why.
+Rewritten forward on 10 Dec 2026 after the M3 token audit: stories, one fixed camera, token rules (§12).
 Agents: read `CLAUDE.md`, then your milestone issue, then only the sections it links.
 
 ## 1. What it is
@@ -12,6 +13,9 @@ interactive scenes. The first article is **Voyages of Christopher Columbus**, pi
 and mouse. All text on screen is the article's own words. Later articles, and secondary articles
 for visual detail, plug in as content.
 
+Each story is one short passage of the article. It plays under one fixed camera for about twice
+its reading time (at most about 20 s), with at most one prompt (§6).
+
 ## 2. Principles
 
 1. **Source-strict.** Every story beat is built from verbatim sentences of the pinned revision.
@@ -19,15 +23,17 @@ for visual detail, plug in as content.
    quote. Visual detail comes from sourced checklists (§5.4). What no source states is drawn
    neutral and listed under "Not stated". The source wins over drama.
 2. **Valve's fun.** Gabe Newell's working definition for Half-Life: fun is how much the game
-   notices and responds to what the player does. §6.2 turns this into rules.
+   notices and responds to what the player does. §6.1 turns this into rules.
 3. **Prompts carry the story.** The key prompt is the main verb of the article's sentence, and
    you play the person the article names as doing it.
-4. **Violence plays as animation.** No prompt. Gore stays tiny at this scale. The next beat brings
-   the prompts back, and the chapter briefing carries a one-line content note.
+4. **Violence plays as animation.** No prompt. Gore stays tiny at this scale. The next story brings
+   the prompts back, and the story's caption carries a one-line content note.
 5. **A vast ocean with tiny people.** Sailors are a few pixels. The sea fills the frame.
 6. **Cheap assets for an LLM.** Assets come in three levels (primitives, type builders,
    instances), so writing a new ship is a few sourced numbers. §5.
 7. **Measure, don't guess.** There are no performance budgets until we have measured real scenes.
+8. **Few tokens.** The project should be cheap to build with an LLM. Build only what a story shows
+   at its camera. §12 has the rules.
 
 ## 3. Decisions from the grilling (9 Dec 2026)
 
@@ -39,16 +45,24 @@ for visual detail, plug in as content.
 | Strictness | Pinned revisions. Quotes are tested word for word. Precedence: main article, then the thing's own article, then its type article, then the value stated most often. Checklists never contradict main. The builder settles conflicts and gaps (§14) and lists them in the PR. |
 | Violence | Animation only, tiny gore allowed, no prompt. |
 | Interaction | RDR2-style prompts in the world, next to the actor. No timer, no failure, no score. History is fixed; how well you press only changes the reaction's flavour. |
-| Camera | Perspective, chosen per beat (per story, per article). Vast ocean, tiny figures. |
+| Camera | Perspective, one fixed camera per story (10 Dec 2026: several angles were never intended). Vast ocean, tiny figures. |
+| Story length | About twice the time it takes to read the story's text, at most about 20 s (10 Dec 2026). |
 | Rendering | 3D ocean and ships; camera-facing flat figures and birds; all built from code primitives. |
-| UI | Drawn in WebGL as aged paper with period fonts (inspired by Warcraft 2 mission briefings). Only the source panel is HTML. |
+| UI | Aged paper with period fonts (inspired by Warcraft 2 mission briefings), drawn in the app (WebGL), not as web page elements (Jeppe, 10 Dec 2026). Kept cheap: paper and text are drawn with the 2D canvas into textures on a screen-space overlay. Only the source panel is HTML. |
 | Sound | Foley only, generated with Web Audio. No music for now. No MIDI, no audio files, no voices. |
 | Stack | No dependencies, no build. ES modules, three.js r187 vendored, `node --test`. |
 | Repo | Public `JeppeIbsen/ibsens-wiki-dioramas`. MIT for code, CC BY-SA 4.0 for `content/`. |
-| Builders | Opus builds M0–M6. M7 is a Sonnet trial on content only. Jeppe decides after that. |
+| Builders | Opus built M0–M3. From M4 a lean Opus session runs each step as a subagent (§12). M7 is a Sonnet trial. |
 | Plan home | This repo only; no copy in the vault. |
 
 ## 4. Architecture
+
+Status after M3 (10 Dec 2026): built are the kit, the assets, `sheet.html`, and everything for the
+ocean, sky, shots, ships, figures, deck life, birds, artefacts, the light and effects. Not built
+yet: `prompt-logic`, `timeline`, `actions`, `text-layout`, `schema`, the paper and text views,
+`audio/`, `ui/input`, `sounds/`, `theme.js`, and `chapters/` (now `stories/`, §9). They are
+written only when a story needs them, and may end up simpler than listed here. From M4,
+`docs/api.md` (generated) lists what exists.
 
 ```
 index.html              canvas, import map, HTML source panel
@@ -192,23 +206,23 @@ verbatim on 9 Dec 2026: `carrack`, `caravel`, `fleet-1492`, `lombard`, `crew-149
 in the medium shot. Each research pass is a Sonnet subagent that writes one checklist file and
 returns at most a 250-word report. These passes cost 40–65k Sonnet tokens each.
 
-## 6. Interaction
+## 6. Stories and interaction
 
-### 6.1 Prompt kinds (`core/prompt-logic.js`)
+A **story** is one short passage of the article, played as one scene:
 
-| Kind | Input | Progress | Quality (flavour only) |
-|---|---|---|---|
-| tap | one key | done at once | none |
-| hold | hold a key for n s | rises while held, sinks slowly when released | steadiness |
-| mash | repeated presses | each press adds, then decays | presses per second |
-| alternate | two keys in turn (A/D) | each correct alternation adds | evenness of rhythm |
-| steer | hold A or D | heading turns toward the target | how direct the turn was |
-| aim | keep the mouse on a moving target, hold the left button | fills while on target | tracking accuracy |
+- **Text:** verbatim, cut only with "…", under its date and section, as a caption revealed line
+  by line.
+- **Length:** about twice its reading time (4 words a second), at most about 20 s, plus however
+  long the player takes at the prompt.
+- **Camera:** one fixed camera chosen by the builder; day unless the text says night.
+- **Prompt:** at most one: the main verb of the text, for the person or people the text names.
+  Tap (one key) is the only kind until a story needs another; then add only that kind.
+- **Phases:** intro (the world plays, the caption reveals) → prompt (waits; no timer) → payoff →
+  end. Enter replays the story.
 
-The prompt plate floats beside the actor: a key glyph in ink on a paper tag, the article's verb,
-and a ring or bar that fills.
+The prompt plate floats beside the actor: the key, the verb, and a ring that fills.
 
-### 6.2 Reactivity rules (Valve)
+### 6.1 Reactivity rules (Valve)
 
 1. The world is alive before any input: crews work, birds fly, timbers creak.
 2. A key press gets a visible response on the same frame: the plate presses in and the actor starts moving.
@@ -219,20 +233,14 @@ and a ring or bar that fills.
 7. A wrong key still gets an answer (the actor glances), never an error buzz.
 8. No failing, no score, no timer.
 
-### 6.3 Beat phases (`core/timeline.js`)
-
-`briefing` (chapter start) → `intro` (automatic) → `prompt` (waits) → `payoff` (scaled by
-quality) → `settle` (ambient life continues; Enter to continue) → next beat → `coda` (chapter end).
-A violent beat skips `prompt`.
-
-Controls: the prompt key, Enter to continue, Backspace for the previous beat, Tab for the source
-panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
+Controls: the prompt key, Enter to replay, M to mute (once there is sound), F3 for the
+performance overlay. More (a source panel on Tab, a story list on Esc) only when Jeppe asks.
 
 ## 7. Rendering
 
 - **Units:** metres, so sourced sizes drop straight in.
-- **Camera:** perspective, set per beat as data, e.g. `['medium', 'santa-maria', { drift: 0.1 }]`.
-  Starting values (vertical FOV 30°, 1080p), tuned in M1:
+- **Camera:** perspective, one fixed camera per story, set as data, e.g. `['medium', 'santa-maria']`.
+  Shot sizes (vertical FOV 30°, 1080p), tuned in M1:
 
   | Shot | Distance | Sailor | Ship (19 m) |
   |---|---|---|---|
@@ -251,7 +259,7 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
   reflection and haze; sun by date, hour and latitude; shallow cumulus as separate puffs with
   flat bases (a flat cloud layer seen from sea level squashes to streaks); stars and the North
   Star at night. No moon is drawn, because no source states one.
-- **Settings:** a beat names a setting from `assets/settings.js` (sea state + light + time).
+- **Settings:** a story names a setting from `assets/settings.js` (sea state + light + time).
 - **Ships (built in M2):** flat-shaded low-poly; one mesh per rigid part (hull with masts, each
   yard with its sails, the rudder). Sails and flags billow and ripple in the vertex shader. Yards
   swing to meet the apparent wind within a limit (square 35°, lateen 65°) and lag behind on a
@@ -265,7 +273,7 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
   haul, point, look, reach, clutch, gather, fire), blended over 0.35 s; walk and fire emit events.
   The crew group is a child of the ship, so figures ride and roll with it. Deck life keeps each
   sailor on one deck, walking between posts (rails, masts, bow, stern, open deck, gun) and working
-  there; a chapter orders sailors to a post and pose and releases them.
+  there; a story orders sailors to a post and pose and releases them.
 - **Birds (built in M3):** one instanced flock of "v" glyphs facing the camera, wings beating in
   the vertex shader; loose clusters on a straight route, scattering from a fright and settling.
 - **Things afloat and the light (built in M3):** artefacts bob on the CPU twin of the waves and
@@ -274,17 +282,16 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
 - **Effects (built in M3):** instanced particles in three layers: blended (smoke, spray), added
   (flash), and over everything (ink marks: strokes of fixed pixel size with a paper-coloured
   halo, so a shout reads on a night sky). Smoke drifts with the wind and dims at night.
-- **Paper UI:** a second orthographic pass. A paper shader draws fibres, stains and rough edges,
-  and text is drawn into canvas textures.
-  - **Fonts:** OFL only. M4 makes a font sheet and Jeppe picks. Headings: a rotunda-style
-    blackletter if an OFL one exists, else the closest (candidates: Grenze Gotisch, Pirata One,
-    UnifrakturMaguntia). Body: a readable old-style serif (IM Fell English or EB Garamond).
-  - **Briefing:** full-screen paper with title, dates, and verbatim text revealed line by line;
-    any key skips.
-  - **Caption:** a paper slip with the beat's quote.
-  - **Chapter strip:** ink date marks along the top.
+- **Paper UI (from M4):** drawn in the app, in an orthographic overlay pass after the scene. The
+  caption (the story's text) and the prompt plate (at the actor's projected screen position) are
+  2D-canvas drawings (paper tint, a few stains, ink text) used as textures on quads. Fonts: OFL
+  only, vendored once Jeppe picks one; a system serif until then. A paper shader (fibres, rough
+  edges) only if Jeppe asks for it.
 
 ## 8. Audio: foley, generated live
+
+Sound is built per story: only the recipes the current story uses (M5 for the first story). The
+list below is the palette to draw from, not a task list.
 
 Web Audio is the browser's built-in sound engine: it makes sound from code, with no files. Each
 sound is a short recipe:
@@ -304,64 +311,65 @@ export const footstepDeck = sound({
   and wingbeats, crowd murmur, the shout (a short voice-like burst, no words), and the lombard boom
   with an echo across the water.
 - **Positional:** pan follows screen x, and gain follows distance to the camera.
-- Audio unlocks on the first key, which the briefing asks for anyway.
+- Audio unlocks on the first key press.
 - Synthesised foley sounds stylised. Wind, sea, creaks, booms and footsteps synthesise well;
   voices and bird calls less so.
 
-## 9. Content: Voyage 1
+## 9. Content: Voyage 1, as stories
 
-### 9.1 Chapters in article order
+Stories follow the article's order. Only the next story is planned in detail; the others are one
+line each until they are next.
 
-| # | Chapter | Beats (I = interactive, A = animation) | Needs |
-|---|---|---|---|
-| 1 | Departure, 3 Aug – 13 Sep | leave Palos (I), Pinta's rudder breaks and is tied (I), Niña re-rigged at La Gomera (I), compass needle (I, paper inset) | island silhouettes, compass inset |
-| 2 | **The crossing**, 7 – 12 Oct | §9.2 | done: checklists |
-| 3 | First landing, 12 Oct | landing with flags (I), the encounter (I/A per quote) | taino (done), beach |
-| 4 | Through the Antilles | Pinta separates and returns (I), Santa María aground at Christmas (I), Fort Navidad built from her timbers (I), Bay of Arrows (A) | fort, canoes |
-| 5 | The return | storm and vow (I), Azores anchor cable (I), crew imprisoned (A), Lisbon (I), Palos, with kidnapped Taíno (A) | storm sea state |
+### 9.1 Story 1: "Signs of land" (M4)
 
-Voyages 2–4, Background (Earth-size estimate, trade winds) and Legacy come later, in article order.
+Section "First landing in the Americas", date header "7–11 October 1492". The text has 39 words,
+about 10 s to read, so about 20 s on screen:
 
-### 9.2 "The crossing" (the first playable slice)
+> …on 7 October 1492, the crew spotted "[i]mmense flocks of birds" … On 10 October, Columbus
+> quelled a mutiny … On the next day, they saw several artefacts floating up the sea, which
+> caused them to believe that land was nearby.
 
-Briefing, section "First voyage (1492–1493)": "Final provisions were secured, and on 6 September
-the ships departed San Sebastián de La Gomera for what turned out to be a five-week-long westward
-voyage across the Atlantic."
+- **Camera:** one fixed medium shot of the Santa María by day, from her side, with the Pinta and
+  the Niña further off.
+- **What happens:** the crew works and a flock of birds passes over (about 0–7 s). For the mutiny,
+  a few sailors leave their posts and gather amidships, then go back (about 7–12 s); no method is
+  shown. Dark artefacts float past the bow (about 12–20 s).
+- **Prompt:** tap Space, *Spot*, for the crew ("they saw"). The sailors at the rail point at the
+  artefacts. Then the story ends; Enter replays it.
+- **Reuses** the fleet, crews, deck life (gather, point), the flock and the drifting artefacts.
+  **New:** the story data, a pure story clock, and the in-app caption and prompt plate.
+- **Not stated:** the camera, the timing, and how many birds and artefacts; the checklists record
+  them.
 
-All beats come from section "First landing in the Americas".
+### 9.2 Later stories
 
-| # | Quote (verbatim; cut with …) | You play | Prompt | Shot and time | What happens |
-|---|---|---|---|---|---|
-| 1 | "After 29 days out of sight of land, on 7 October 1492, the crew spotted "[i]mmense flocks of birds", some of which his sailors trapped … Columbus changed course to follow their flight." | Columbus | steer A/D: *Change course* | wide, day | Flocks stream over; sailors point, some catch birds. Holding the key turns the Santa María, then Pinta and Niña follow; yards swing and wakes curve. |
-| 2 | "On 10 October, Columbus quelled a mutiny by sailors who wanted to abandon the search and return to Spain." | Columbus | hold E: *Quell the mutiny* | medium on Santa María, day | Work stops; sailors leave their posts, gather, and point back east; the murmur rises. While the key is held, sailors return to their posts one by one. No method is shown. |
-| 3 | "On the next day, they saw several artefacts floating up the sea, which caused them to believe that land was nearby." | the crew | aim: *Spot the artefacts* | medium-low, day | Neutral dark shapes bob past. Each one spotted makes a sailor point. Then the crew crowds the bow looking west. |
-| 4 | "At around 10:00 PM on 11 October, Columbus thought he saw a light "like a little wax candle rising and falling"." | Columbus | aim: *Watch the light* | over Columbus's shoulder, night | A faint light on the horizon rises, falls and vanishes. Keeping your aim on it fills the prompt; then it is gone, and the doubt is kept. |
-| 5 | "Four hours later, land was sighted by a sailor named Rodrigo de Triana (also known as Juan Rodríguez Bermejo) aboard the Pinta. Triana immediately alerted the rest of the crew with a shout" | Triana | tap Space: *Shout* | medium on Pinta, night | A low dark strip on the horizon. The shout (sound plus ink mark), then the Pinta's crew rushes to the rail. |
-| 6 | "the ship's captain, Martín Alonso Pinzón, verified the land sighting and alerted Columbus by firing a lombard." | Pinzón | hold F: *Fire the lombard* | Pinta, then pan to Santa María | Flash, smoke, and a boom echoing over the water. Birds scatter if any are near. On the Santa María, figures turn toward the Pinta. |
-
-Coda (paper page, no prompt): "Columbus would later assert that he had first seen land, thus
-earning the promised annual reward of 10,000 maravedís."
-
-Neutral choices for this chapter are in `crew-1492.md`, `ocean-sky.md` and `birds.md`
-("Not stated"), and the source panel shows them.
+- **Story 2, "Land!" (M6):** the light at night ("like a little wax candle rising and falling"),
+  Triana's shout, and Pinzón firing the lombard. Most of its visuals were built in M3.
+- **Then, in article order:** the landing on 12 October, then Departure, the Antilles and the
+  return, one story per passage, each at most about 20 s. Voyages 2–4, Background and Legacy come
+  later.
 
 ## 10. Testing and verification
 
 `npm test` (= `node --test`), no dependencies:
 - **sources:** every `<stem>.txt` has a `<stem>.json` with a revid, and `ATTRIBUTION.md` lists every source.
-- **quotes:** every beat and checklist quote is verbatim in its source (runs of whitespace ignored).
-- **sections:** every beat quote sits under the heading its beat names.
+- **quotes:** every story and checklist quote is verbatim in its source (runs of whitespace ignored).
+- **sections:** every story quote sits under the heading its story names.
 - **checklists:** the format parses. **coverage** (from M2): every id of a built checklist resolves
   to a tag or part of the built things, or to a cast entry's setting (`core/coverage.js`). Ids a
   later milestone draws are listed as deferred, and the test fails once one resolves.
-- **schema:** chapters and beats reference existing actors, shots, sounds and prompt kinds.
+- **schema:** stories reference existing actors, shots, sounds and prompt kinds.
 - **unit tests** for `core/` and `kit/`: waves, buoyancy, prompt-logic, timeline, text layout, primitives.
 
-Visual checks: `sheet.html?view=ocean|ships|types|figures|fx|ui|sounds|beats` shows everything at
-fixed seeds. Agents look at it with Claude in Chrome at 1920×1080; Jeppe eyeballs each milestone.
-F3 shows fps, frame ms, CPU ms, GPU ms, draw calls and triangles, and each PR reports them.
-GPU ms is the number to trust: fps is capped by the display and throttled when Chrome's window
-is covered.
+Visual checks are numbers, not screenshots: node tests on what the fixed camera sees (an actor's
+size in pixels, whether it is inside the frame and not hidden). Screenshots multiplied the token
+use in M3, so in this project an agent takes one only after asking Jeppe and saying why.
+`sheet.html?view=ocean|ships|types|figures|fx` stays for Jeppe and for debugging; new sheet views
+only when Jeppe asks. Jeppe watches each story on the main page.
+
+F3 shows fps, frame ms, CPU ms, GPU ms, draw calls and triangles. A PR reports them when it adds
+rendering work, read as text from the page, not from a screenshot. GPU ms is the number to trust:
+fps is capped by the display and throttled when Chrome's window is covered.
 
 ## 11. Code rules
 
@@ -374,32 +382,67 @@ is covered.
 
 ## 12. Workflow and token rules
 
-- One branch and one PR per milestone (`m0-skeleton`, `m1-ocean`, …), with one commit per step.
-  Jeppe OKs before merge.
-- An agent reads `CLAUDE.md`, its issue, and the plan sections the issue links. Nothing more.
+Few tokens is a primary goal. M3 cost 7.6M input-token equivalents (M2: 4.6M) and hit Jeppe's
+5-hour usage limit, for a result he could barely see. These rules come from that audit
+(10 Dec 2026).
+
+**Scope**
+- A milestone is one story, or one small thing a story needs: at most about four steps.
+- Build only what the story shows at its fixed camera. The issue states each new visual's size in
+  pixels at that camera; under about 15 px, use the cheapest form that reads (no rigs, no extra
+  poses).
+- No extras: no extra cameras, night, demo cycles, sheet views or variants unless the story's text
+  or Jeppe asks for them.
+- The main page plays the latest story, and nothing else.
+
+**Context**
+- A lean main session runs each step as a subagent. The subagent reads `CLAUDE.md`, the issue and
+  `docs/api.md`, then greps for and reads only the functions it needs, never whole files to
+  orient. It ends with a commit and a hand-off of at most 200 words.
+- `tools/api-map.js` generates `docs/api.md` (each export with its first JSDoc line). A step
+  that changes exports regenerates it.
+- Batch independent tool calls. Write each file once, whole; patch with small edits.
+- Load deferred tools (Chrome) at the start of a session, never halfway: a mid-session load
+  rebuilds the prompt cache.
+- The issue marks each step *routine* (wiring, tests, docs: medium effort) or *design* (high).
+
+**Checks**
+- Tests and numbers (§10). No screenshots without asking Jeppe first.
+- Visual work is done when its numeric checks pass and Jeppe has watched it on the main page.
+
+**Reporting**
+- Jeppe has not read the plan, the issue or the PR. Before building, say in the chat what he will
+  see: the camera, the length, what happens.
+- End every message with all open action items for Jeppe, and repeat them until he answers.
+- Each PR reports its token use from `tools/token-audit.js`, compared with the previous milestone.
+
+**Unchanged**
+- One branch and one PR per milestone, one commit per step. Jeppe OKs before merge.
 - Never read a source `.txt` whole; grep it. Never refetch a pinned source; add new ones with
   `tools/fetch-wiki.js`.
 - New visual research is a Sonnet subagent that writes one checklist file (§5.4).
 - Prefer changing instance settings over type builders, and type builders over the kit.
-- Visual work is done when its sheet view looks right, not when the code compiles.
 
 ## 13. Milestones
 
-Each milestone is also a GitHub issue with its acceptance checks.
+Each milestone is a GitHub issue. Only the next one is detailed.
 
-| M | Name | Builder | Delivers |
+| M | Name | Status | Cost (M input-token equivalents) |
 |---|---|---|---|
-| M0 (#1) | Skeleton and source guards | Opus | layout, vendored three r187, import map, `tools/serve.js`, `tools/fetch-wiki.js`, `package.json` with test and serve scripts and no deps; sources, quotes, sections and checklist-format tests; F3 overlay; blank sky renders |
-| M1 (#2) | Ocean, sky, camera | Opus | Gerstner ocean to the horizon, fog, sky, sun, night; `core/waves.js` twin and buoyancy; shot system; sea states; sheet `ocean` |
-| M2 (#3) | Shape kit and ships | Opus | kit (2D and 3D), compile, carrack and caravel builders, fleet-1492 instances, billowing sails, flags, neutral rigging, wakes, turning, lombard prop; checklist-coverage test; sheet `ships` |
-| M3 (#4) | Figures, birds, effects | Opus | figure rig and poses (idle, walk, haul, point, look, reach, clutch, gather, fire), deck life, footstep events, flock, artefacts, the light, smoke, flash, splash, ink marks; sheet `figures` and `fx` |
-| M4 (#5) | Paper UI and prompts | Opus | paper shader, font sheet, text layout, briefing, caption, strip, prompt plate (6 kinds), input, timeline, actions, HTML source panel; dummy chapter; sheet `ui` |
-| M5 (#6) | Foley | Opus | engine, synth blocks, the crossing's recipes, beds driven by sea and wind, positional audio, mute; sheet `sounds` |
-| M6 (#7) | "The crossing" playable | Opus | chapter 2 end to end per §9.2 and §6.2; Jeppe plays it; tuning pass |
-| M7 (#8) | "Departure" (content only) | Sonnet (trial) | chapter 1 placed before The crossing; new props and insets only; the PR compares quality and tokens with M6 |
+| M0 (#1) | Skeleton and source guards | done | 1.7 |
+| M1 (#2) | Ocean, sky, camera | done | 3.1 |
+| M2 (#3) | Shape kit and ships | done | 4.6 |
+| M3 (#4) | Figures, birds, effects | done | 7.6 |
+| M4 (#5) | Story 1, "Signs of land" (§9.1) | next | |
+| M5 (#6) | Sound for "Signs of land": sea and wind bed, bird calls, mute | after M4 | |
+| M6 (#7) | Story 2, "Land!" (§9.2) | later | |
+| M7 (#8) | Sonnet trial: one story, content only, tokens compared with M6 | later | |
 
-Later (no issues yet): chapters 3–5, voyages 2–4, Background, Legacy, route map, music, narration,
-a second article.
+Cost is tokens weighted by API price (output ×5, 1-hour cache writes ×2, cache reads ×0.1), from
+the session logs.
+
+Later (no issues yet): more stories in article order, voyages 2–4, Background, Legacy, a route
+map, music, narration, a second article.
 
 ## 14. Content decisions (10 Dec 2026)
 

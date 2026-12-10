@@ -7,11 +7,13 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 1. Your milestone issue on GitHub (`gh issue view N`).
 2. The sections of `docs/plan.md` the issue links. The plan is canonical; do not read all of it
    unless the issue says so.
+3. `docs/api.md` (from M4) for what exists. Grep and read only the functions you need; never read
+   whole files to orient.
 
 ## Run
 - Serve: `npm run serve`, then open http://localhost:8080 (ES modules do not load from file://).
 - Tests: `npm test` (node --test). Run them before every commit.
-- Visual check: `sheet.html?view=<name>` at 1920×1080.
+- Visual checks are numbers and tests (plan §10). No screenshots without asking Jeppe first.
 
 ## Rules (details in plan §11 and §12)
 - Every on-screen text is a verbatim quote from `content/<article>/source/`; tests check it.
@@ -26,7 +28,7 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   `main.js`, `render/`, `audio/`, `ui/`.
 - One job per function, named verb plus object, about 25 lines or fewer. JSDoc plus `// @ts-check`.
 - No npm dependencies. Vendored files record source URL and version.
-- Visual work is done when its sheet view looks right.
+- Visual work is done when its numeric checks pass and Jeppe has watched it on the main page.
 
 ## Workflow
 - One branch and one PR per milestone (`m0-skeleton`, `m1-ocean`, …), one commit per step.
@@ -34,6 +36,17 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 - Ask Jeppe before installing anything outside the repo or loosening a test. A detail no source
   states needs no ask: draw it neutral and list it under "Not stated".
 - Keep `ATTRIBUTION.md` and the in-app credits current (CC BY-SA 4.0 for `content/`).
+
+## Token rules (plan §12)
+- Few tokens is a primary goal. A milestone is one story: build only what its one fixed camera
+  shows, for about twice the text's reading time (at most about 20 s). No extra cameras, night,
+  demo cycles, sheet views or variants unless the text or Jeppe asks.
+- Each step runs as a subagent with a fresh context (this file, the issue, `docs/api.md`) and ends
+  with a commit and a hand-off of at most 200 words.
+- Batch tool calls; write each file once. Load the Chrome tools at the start of a session or not at all.
+- Jeppe has not read the plan, the issue or the PR. Before building, say in the chat what he will
+  see; end every message with his open action items, repeated until he answers.
+- Each PR reports its tokens (`tools/token-audit.js`), compared with the previous milestone.
 
 ## Lessons from earlier milestones
 - M0: Some working-tree files are CRLF (Jeppe's git has `core.autocrlf=true`) though git stores LF.
@@ -80,3 +93,5 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   must stand on that person's deck, as the Pinta's lombard stands on Pinzón's aft deck.
 - M3: The first animation frame's timestamp can come before `performance.now()` at setup, so
   the frame loop clamps t and dt at 0.
+- M3 token audit: 7.6M input-token equivalents, mostly from one ever-growing context, screenshot
+  tuning, and scope nobody asked for (camera angles, night, an 80 s demo cycle). Hence the token rules.
