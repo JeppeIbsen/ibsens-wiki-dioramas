@@ -66,3 +66,89 @@ export function demoShotAt(t) {
   const index = Math.floor(t / SHOT_SECONDS) % DEMO_SHOTS.length;
   return { data: DEMO_SHOTS[index], since: t % SHOT_SECONDS };
 }
+
+/** The demo flock: a pass every so often, crossing the fleet's course at a slant (birds.md, Not stated). */
+export const FLOCK_PASS = { headingDeg: 250, speed: 15, every: 90, ahead: 60 };
+
+/**
+ * The flock's route for the pass under way at time t: its band's middle crosses just ahead of a
+ * ship's bow halfway through the pass. The ship is taken to hold the fleet's course and speed.
+ * @param {{ x: number, z: number }} ship where the ship is at time t
+ * @param {number} t
+ * @param {typeof FLOCK_PASS} [pass]
+ * @returns {import('./core/flock.js').Route}
+ */
+export function flockPassRoute(ship, t, pass = FLOCK_PASS) {
+  const start = Math.floor(t / pass.every) * pass.every;
+  const mid = start + pass.every / 2;
+  const course = vectorFromBearing(DEMO_COURSE.headingDeg);
+  const lead = DEMO_COURSE.speed * (mid - t) + pass.ahead;
+  const dir = vectorFromBearing(pass.headingDeg);
+  const back = pass.speed * (mid - start);
+  return { x: ship.x + course.x * lead - dir.x * back, z: ship.z + course.z * lead - dir.z * back, headingDeg: pass.headingDeg, speed: pass.speed, start };
+}
+
+/**
+ * Artefacts float near the Santa María's track: metres ahead of her and to starboard (negative:
+ * port, the side most shots stand on). One left far astern floats again ahead (Not stated).
+ */
+export const ARTEFACT_SPOTS = [
+  { ahead: 110, starboard: -22 }, { ahead: 210, starboard: 14 }, { ahead: 320, starboard: -38 }, { ahead: 420, starboard: 26 },
+];
+export const ARTEFACT_LOOP = { behind: 300, ahead: 450 };
+/** The light shows for its time once a minute, on night settings only. */
+export const LIGHT_EVERY = 60;
+
+/**
+ * A point some metres ahead of and to starboard of a ship.
+ * @param {{ x: number, z: number, headingDeg: number }} ship
+ * @param {number} ahead
+ * @param {number} starboard
+ */
+export function pointNear(ship, ahead, starboard) {
+  const a = vectorFromBearing(ship.headingDeg);
+  return { x: ship.x + a.x * ahead - a.z * starboard, z: ship.z + a.z * ahead + a.x * starboard };
+}
+
+/**
+ * How far ahead of a ship a point lies (negative: astern).
+ * @param {{ x: number, z: number, headingDeg: number }} ship
+ * @param {{ x: number, z: number }} p
+ */
+export function distanceAhead(ship, p) {
+  const a = vectorFromBearing(ship.headingDeg);
+  return (p.x - ship.x) * a.x + (p.z - ship.z) * a.z;
+}
+
+/**
+ * Where an artefact floats next: unchanged while it is less than loop.behind metres astern of the
+ * ship, else loop.ahead metres ahead at its own spot's side.
+ * @param {{ x: number, z: number, headingDeg: number }} ship
+ * @param {{ x: number, z: number }} at
+ * @param {{ starboard: number }} spot
+ * @param {{ behind: number, ahead: number }} [loop]
+ */
+export function loopAhead(ship, at, spot, loop = ARTEFACT_LOOP) {
+  if (distanceAhead(ship, at) > -loop.behind) return { x: at.x, z: at.z };
+  return pointNear(ship, loop.ahead, spot.starboard);
+}
+
+/**
+ * The demo's signal, while the camera is on the Pinta (seconds into each round of shots): Triana
+ * shouts from her bow, Pinzón fires her lombard, and later both go back to work. This echoes the
+ * landfall (crew-1492: triana.ship, pinzon.role); the timing is a neutral choice.
+ */
+export const DEMO_SIGNAL = { ship: 'pinta', shouter: 'triana', gunner: 'pinzon', cues: { shout: 35, fire: 36, release: 46 } };
+
+/**
+ * The signal's cues that came due between t - dt and t.
+ * @param {number} t
+ * @param {number} dt
+ * @returns {string[]} 'shout', 'fire', 'release'
+ */
+export function demoCuesDue(t, dt) {
+  const round = SHOT_SECONDS * DEMO_SHOTS.length;
+  return Object.entries(DEMO_SIGNAL.cues)
+    .filter(([, at]) => Math.floor((t - at) / round) !== Math.floor((t - dt - at) / round))
+    .map(([cue]) => cue);
+}

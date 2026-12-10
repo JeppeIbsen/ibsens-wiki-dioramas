@@ -13,7 +13,7 @@ const REPORT_EVERY_MS = 250;
 
 /**
  * Starts the loop. The frame callback updates and renders; it gets seconds since the start and
- * since the last frame (capped, so a background tab does not jump the simulation).
+ * since the last frame (capped, so a background tab does not jump the simulation), never negative.
  * @param {import('./stage.js').Stage} stage
  * @param {HTMLElement} overlay
  * @param {(t: number, dt: number) => void} frame
@@ -28,7 +28,8 @@ export function startFrameLoop(stage, overlay, frame) {
     const workStart = performance.now();
     stage.renderer.info.reset();
     beginGpuFrame(gpu);
-    frame((now - start) / 1000, Math.min((now - lastFrame) / 1000, 0.1));
+    // the first frame's timestamp can come before start; time never runs backward
+    frame(Math.max(0, now - start) / 1000, Math.min(Math.max(0, now - lastFrame) / 1000, 0.1));
     endGpuFrame(gpu);
     stats = recordFrame(stats, { intervalMs: now - lastFrame, workMs: performance.now() - workStart, gpuMs: gpu.lastMs });
     lastFrame = now;

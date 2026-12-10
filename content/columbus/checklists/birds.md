@@ -23,13 +23,17 @@ Scale: a bird is 1–3 px in the medium shot (a wingspan of about 0.7 m is about
 ## Not stated
 
 - Flight style on 7 Oct (flapping, gliding, undulating) → steady flapping, level flight
-- Flock shape (line, V, cluster) → loose irregular cluster of 8–15 dots
+- Flock shape (line, V, cluster) → loose irregular clusters of 8–15 dots
 - Flock direction relative to the ships → crossing ahead of the bow, drifting slightly across the course
 - Eskimo curlew plumage in autumn (the article gives one plumage only) → use the brown given above
 - Time of day the flocks were seen → daytime
 - Wing shape and silhouette in flight → short pointed wings, no detail
 - Number of birds in a flock → a dozen dots per cluster
-- Heights above the water → about 10 to 30 m, above the masts
+- Heights above the water → about 20 to 35 m, above the masts (the Santa María's mainmast top is about 19 m above the sea; changed from 10 to 30 m in M3 so they stay above the masts)
+- Flight speed → about 15 m/s, faster than the ships, so the flock passes over and ahead
+- Wingbeat → 4 to 5.5 beats a second, each bird a little out of step
+- How many flocks → one band of about 30 clusters of a dozen (about 360 birds) spread over some 300 by 400 m
+- How birds react to the lombard's report (plan §9.2 beat 6) → birds near the ship scatter outward and upward, beating faster, then settle back into the flock
 
 ## Conflicts
 

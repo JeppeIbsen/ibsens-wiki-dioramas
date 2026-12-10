@@ -59,7 +59,8 @@ vendor/three/           three.js r187 (pinned) plus the addons we use
 vendor/fonts/           OFL font files with their licences
 src/
   main.js               wiring only: build modules, start the loop
-  demo.js               what the page shows until chapters exist: the fleet under way (gone in M6)
+  demo.js               what the page shows until chapters exist: the fleet under way, a flock,
+                        artefacts, the light, a shout and a shot from the Pinta (gone in M6)
   core/                 PURE: no three.js, no DOM. Tested in node.
     waves.js            CPU twin of the ocean shader (height and normal at x,z); wave sets
     buoyancy.js         heave, pitch, roll from wave samples, damped springs
@@ -68,6 +69,11 @@ src/
     shot-pose.js        camera pose from shot data (§7 table)
     sailing.js          course and helm, apparent wind, yard swing, sail fill, heel, rudder
     wake.js             wake ribbon points that widen and fade; foam rim along the hull
+    pose.js  figure-motion.js   pose keys, blending, events; a figure's limbs from its joints
+    billboard.js        a flat figure turned to the camera: plane, layers, limb matrices
+    deck-life.js        crews at work: posts, routines, walks, orders (a post, a pose, release)
+    flock.js            birds in clusters along a route, wingbeat, scatter at a fright
+    glow.js  particles.js   the far light's rise and fade; effect particles (burst, step, look)
     coverage.js         checklist ids → tags, part names or cast settings (§10)
     prompt-logic.js     the six prompt kinds as state machines (§6.1)
     timeline.js         chapter and beat phases (§6.3)
@@ -93,8 +99,10 @@ src/
     floating.js         float pose of a hull on the sea
     compile.js          rigid parts → one flat-shaded mesh plus rope lines each; cloth shader
     joints.js  ships.js  wake.js   yards, rudders, flag vanes; ship actor; wake ribbon on the sea
-    figures.js          instanced camera-facing figures, poses, walk events
-    flock.js  fx.js     birds; smoke, flash, splash, ink marks
+    figures.js  crew.js   instanced camera-facing figures; a ship's crew drawn from deck life
+    flock.js  fx.js     birds (wings beat in the shader); smoke, flash, splash, ink marks
+    signals.js          a shout (ink marks at a head) and a lombard shot (flash, smoke, fright)
+    drift.js  glow.js   things afloat that bob and creep downwind; the far light (a dot in px)
     paper.js  text.js   paper shader; canvas text → texture
     prompt-view.js  caption-view.js  briefing-view.js  strip-view.js
   audio/
@@ -108,9 +116,12 @@ src/
 assets/                 reusable across articles
   sea-states.js  skies.js  settings.js   trade/calm seas, day/night light, named settings
   palette.js            named colours every builder uses
-  ships/                hull-form, hull, castles, rig, ship; carrack.js, caravel.js (§5.2)
-  props/                lombard.js, flag.js
-  figures/ birds/       type builders from M3
+  fx.js                 effect recipes: count, life, speed, drag, wind, size, colour, layer
+  ships/                hull-form, hull, castles, rig, ship; carrack.js, caravel.js (§5.2);
+                        deck-plan.js (decks people stand on, and posts to work at)
+  props/                lombard.js, flag.js, artefact.js, glow.js
+  figures/              figure.js (rig, garments, named poses), poses.js (keyframes, hand props)
+  birds/                bird.js: bird() and flock()
   sounds/               foley recipes (§8)
 content/<article>/
   source/               pinned article text: <stem>.txt plus <stem>.json (revid, url)
@@ -149,7 +160,8 @@ A type builder holds the anatomy of a kind of thing, as code with parameters.
 - `carrack()` and `caravel()` build hull, castles, masts, yards, sails per mast, bowsprit, rudder
   and flags from about ten settings.
 - `figure()` builds a figure rig: head, torso, arms, legs, and a hand slot for props.
-- `bird()`, `artefact()`, `lombard()`.
+- `bird()` and `flock()`, `artefact()` (bar, slab, lump), `glow()` (a far light), `lombard()`.
+- `planDeck(ship)` reads a ship's form, castles, masts and mounts into decks and posts.
 
 Builders also generate **neutral detail**: generic, physically necessary texture such as the
 shrouds that hold a mast or the seam lines on a hull. This gives the "it's detailed" feeling for
@@ -247,10 +259,21 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
   Rigging ropes are one-pixel lines that fade with distance. Wakes are foam ribbons laid on the
   CPU twin of the waves, nearly solid when young; seen from 3-6° above the sea they are thin
   bright lines, which is how a wake looks from that low.
-- **Figures and birds:** flat figures that turn to face the camera around the vertical axis,
-  instanced per part, posed from keyframes, and parented to their ship so they roll with it.
-  Walk cycles emit footstep events. Birds are an instanced flock.
-- **Effects:** instanced particles for smoke, flash and splash; ink marks for a shout.
+- **Figures (built in M3):** flat side-on figures (limb quads, disc heads) that turn to face the
+  camera around the ship's vertical axis, mirror to face their heading, and squash when seen end
+  on. Instanced: one draw for limbs, one for heads, per crew. Posed from keyframes (idle, walk,
+  haul, point, look, reach, clutch, gather, fire), blended over 0.35 s; walk and fire emit events.
+  The crew group is a child of the ship, so figures ride and roll with it. Deck life keeps each
+  sailor on one deck, walking between posts (rails, masts, bow, stern, open deck, gun) and working
+  there; a chapter orders sailors to a post and pose and releases them.
+- **Birds (built in M3):** one instanced flock of "v" glyphs facing the camera, wings beating in
+  the vertex shader; loose clusters on a straight route, scattering from a fright and settling.
+- **Things afloat and the light (built in M3):** artefacts bob on the CPU twin of the waves and
+  creep downwind; the far light is a point sized in screen pixels, placed out from an observer
+  and lowered by the Earth's curve like the sea.
+- **Effects (built in M3):** instanced particles in three layers: blended (smoke, spray), added
+  (flash), and over everything (ink marks: strokes of fixed pixel size with a paper-coloured
+  halo, so a shout reads on a night sky). Smoke drifts with the wind and dims at night.
 - **Paper UI:** a second orthographic pass. A paper shader draws fibres, stains and rough edges,
   and text is drawn into canvas textures.
   - **Fonts:** OFL only. M4 makes a font sheet and Jeppe picks. Headings: a rotunda-style
@@ -369,7 +392,7 @@ Each milestone is also a GitHub issue with its acceptance checks.
 | M0 (#1) | Skeleton and source guards | Opus | layout, vendored three r187, import map, `tools/serve.js`, `tools/fetch-wiki.js`, `package.json` with test and serve scripts and no deps; sources, quotes, sections and checklist-format tests; F3 overlay; blank sky renders |
 | M1 (#2) | Ocean, sky, camera | Opus | Gerstner ocean to the horizon, fog, sky, sun, night; `core/waves.js` twin and buoyancy; shot system; sea states; sheet `ocean` |
 | M2 (#3) | Shape kit and ships | Opus | kit (2D and 3D), compile, carrack and caravel builders, fleet-1492 instances, billowing sails, flags, neutral rigging, wakes, turning, lombard prop; checklist-coverage test; sheet `ships` |
-| M3 (#4) | Figures, birds, effects | Opus | figure rig and poses (idle, walk, haul, point, look, reach, gather, fire), deck life, footstep events, flock, artefacts, the light, smoke, flash, splash, ink marks; sheet `figures` and `fx` |
+| M3 (#4) | Figures, birds, effects | Opus | figure rig and poses (idle, walk, haul, point, look, reach, clutch, gather, fire), deck life, footstep events, flock, artefacts, the light, smoke, flash, splash, ink marks; sheet `figures` and `fx` |
 | M4 (#5) | Paper UI and prompts | Opus | paper shader, font sheet, text layout, briefing, caption, strip, prompt plate (6 kinds), input, timeline, actions, HTML source panel; dummy chapter; sheet `ui` |
 | M5 (#6) | Foley | Opus | engine, synth blocks, the crossing's recipes, beds driven by sea and wind, positional audio, mute; sheet `sounds` |
 | M6 (#7) | "The crossing" playable | Opus | chapter 2 end to end per §9.2 and §6.2; Jeppe plays it; tuning pass |

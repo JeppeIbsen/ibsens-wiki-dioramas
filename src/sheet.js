@@ -5,13 +5,16 @@
  * whole frame; click again or press Esc to go back. F3 shows the performance overlay.
  *
  * Views: ocean (every setting in every shot), ships (the fleet from three angles, medium and
- * wide), types (caravel samples, close shot, lombard and flags). ships and types take ?setting=.
+ * wide), types (caravel samples, close shot, lombard and flags), figures (poses, deck life,
+ * birds), fx (artefacts, the light; effects). ships, types and figures take ?setting=.
  */
 import { CLOTH_TIME } from './render/compile.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
 import { createStage, fixStageSize, renderStage } from './render/stage.js';
 import { BOARD } from './sheet/common.js';
+import { buildFiguresView } from './sheet/figures-view.js';
+import { buildFxView } from './sheet/fx-view.js';
 import { buildOceanView } from './sheet/ocean-view.js';
 import { buildShipsView } from './sheet/ships-view.js';
 import { buildTypesView } from './sheet/types-view.js';
@@ -20,7 +23,7 @@ import { bindHotkeys } from './ui/hotkeys.js';
 /** @typedef {import('./sheet/common.js').SheetCell} SheetCell */
 
 /** @type {Readonly<Record<string, (stage: import('./render/stage.js').Stage) => import('./sheet/common.js').SheetView>>} */
-const VIEWS = { ocean: buildOceanView, ships: buildShipsView, types: buildTypesView };
+const VIEWS = { ocean: buildOceanView, ships: buildShipsView, types: buildTypesView, figures: buildFiguresView, fx: buildFxView };
 
 /**
  * Finds an element by id, with its expected type.
