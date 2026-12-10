@@ -49,3 +49,10 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 - M0: fps is capped by the display (144 Hz here). In PRs, compare cpu ms, draw calls and triangles.
 - M0: `node --test tests/` fails on Node 24, hence the glob in `npm test`. Tools use
   `import.meta.main` (Node 24 or later).
+- M1: Chrome throttles a covered window's animation frames to about 1.5 per second while
+  `document.visibilityState` still says "visible". Read GPU ms (F3), not fps. To check rendering
+  speed for real, Jeppe must have the window in front.
+- M1: Stopping a background `npm run serve` task can leave its node process listening on 8080.
+  Check `netstat -ano | grep :8080` and stop that PID if it is yours.
+- M1: Shaders: compare against the CPU twin in tests, and judge the look only on the sheet at
+  1920x1080. Aliasing (moire on the sea) showed only in the browser.
