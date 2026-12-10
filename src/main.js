@@ -2,14 +2,12 @@
 /**
  * Wiring only: build the modules and start the frame loop.
  */
-import { DAY } from '../assets/skies.js';
+import { DAY, NIGHT } from '../assets/skies.js';
 import { TRADE } from '../assets/sea-states.js';
-import { directionFromBearing, towardFrom, vectorFromBearing } from './core/compass.js';
+import { directionFromBearing } from './core/compass.js';
 import { createFrameStats, formatFrameReport, recordFrame, summarizeFrames } from './core/frame-stats.js';
-import { buildWaveSet } from './core/waves.js';
-import { createOcean, setOceanLook, setOceanWaves, updateOcean } from './render/ocean.js';
+import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
 import { createPerfOverlay, showPerfReport, togglePerfOverlay } from './render/perf-overlay.js';
-import { applySkyLook, createSkyUniforms } from './render/sky-uniforms.js';
 import { createStage, readRenderCounts, readViewport, renderStage, resizeStage } from './render/stage.js';
 import { bindHotkeys } from './ui/hotkeys.js';
 
@@ -27,21 +25,18 @@ function findCanvas() {
 }
 
 /**
- * Builds the sea and sky for the trade-wind day.
+ * Builds the sea and sky. ?light=night shows the night preset (until the sheet exists).
  * @param {import('./render/stage.js').Stage} stage
  */
 function buildSea(stage) {
-  const sky = createSkyUniforms();
-  applySkyLook(sky, DAY.sky, directionFromBearing(200, 40));
-  const ocean = createOcean(sky);
-  setOceanLook(ocean, DAY.sea);
-  const toward = vectorFromBearing(towardFrom(TRADE.wind.fromDeg));
-  const drift = { x: toward.x * 0.6, z: toward.z * 0.6 };
-  setOceanWaves(ocean, buildWaveSet(TRADE.systems, TRADE.seed), buildWaveSet(TRADE.ripples, TRADE.seed + 1), TRADE.foam, drift);
-  stage.scene.add(ocean.mesh);
-  stage.camera.position.set(0, 24, 340);
+  const env = createEnvironment(stage.scene);
+  const night = new URLSearchParams(location.search).get('light') === 'night';
+  const time = { dayOfYear: 293, hour: night ? 22 : 15, latitudeDeg: 26 };
+  applySetting(env, { light: night ? NIGHT : DAY, sea: TRADE, time });
+  const eye = directionFromBearing(40, 4);
+  stage.camera.position.set(eye.x * 340, eye.y * 340, eye.z * 340);
   stage.camera.lookAt(0, 0, 0);
-  return ocean;
+  return env;
 }
 
 /**
@@ -74,8 +69,8 @@ function startDiorama() {
   resizeStage(stage);
   new ResizeObserver(() => resizeStage(stage)).observe(stage.renderer.domElement);
   bindHotkeys(window, { F3: () => togglePerfOverlay(overlay) });
-  const ocean = buildSea(stage);
-  startFrameLoop(stage, overlay, (t) => updateOcean(ocean, stage.camera, readViewport(stage), t));
+  const env = buildSea(stage);
+  startFrameLoop(stage, overlay, (t) => updateEnvironment(env, stage.camera, readViewport(stage), t));
 }
 
 startDiorama();

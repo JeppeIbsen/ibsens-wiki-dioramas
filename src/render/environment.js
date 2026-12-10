@@ -1,0 +1,71 @@
+// @ts-check
+/**
+ * Sea and sky together: one shared set of sky uniforms, the sky pass and the ocean, set from a
+ * light preset, a sea state and a time of day.
+ */
+import { towardFrom, vectorFromBearing } from '../core/compass.js';
+import { northStarDirection, sunDirection } from '../core/sun.js';
+import { buildWaveSet } from '../core/waves.js';
+import { createOcean, setOceanLook, setOceanWaves, updateOcean } from './ocean.js';
+import { createSky, setHeavens, updateSky } from './sky.js';
+import { applySkyLook, createSkyUniforms } from './sky-uniforms.js';
+
+/**
+ * @typedef {object} Setting
+ * @property {import('../../assets/skies.js').LightPreset} light
+ * @property {import('../../assets/sea-states.js').SeaState} sea
+ * @property {import('../core/sun.js').SunTime} time
+ */
+
+/**
+ * @typedef {object} Environment
+ * @property {import('./sky-uniforms.js').SkyUniforms} skyUniforms
+ * @property {import('./sky.js').Sky} sky
+ * @property {import('./ocean.js').Ocean} ocean
+ * @property {{ x: number, z: number }} wind velocity in metres per second
+ */
+
+/** Foam drifts at a small fraction of the wind speed; clouds aloft a bit faster than the wind. */
+const FOAM_DRIFT = 0.08;
+const CLOUD_DRIFT = 1.5;
+
+/**
+ * Creates the sky and the ocean and adds them to a scene.
+ * @param {import('three').Scene} scene
+ * @returns {Environment}
+ */
+export function createEnvironment(scene) {
+  const skyUniforms = createSkyUniforms();
+  const sky = createSky(skyUniforms);
+  const ocean = createOcean(skyUniforms);
+  scene.add(sky.mesh, ocean.mesh);
+  return { skyUniforms, sky, ocean, wind: { x: 0, z: 0 } };
+}
+
+/**
+ * Applies a setting: sky, sun, stars, water look and waves.
+ * @param {Environment} env
+ * @param {Setting} setting
+ */
+export function applySetting(env, setting) {
+  applySkyLook(env.skyUniforms, setting.light.sky, sunDirection(setting.time));
+  setHeavens(env.sky, setting.light.heavens, northStarDirection(setting.time.latitudeDeg));
+  setOceanLook(env.ocean, setting.light.sea);
+  const toward = vectorFromBearing(towardFrom(setting.sea.wind.fromDeg));
+  env.wind = { x: toward.x * setting.sea.wind.speed, z: toward.z * setting.sea.wind.speed };
+  const waves = buildWaveSet(setting.sea.systems, setting.sea.seed);
+  const ripples = buildWaveSet(setting.sea.ripples, setting.sea.seed + 1);
+  setOceanWaves(env.ocean, waves, ripples, setting.sea.foam, { x: env.wind.x * FOAM_DRIFT, z: env.wind.z * FOAM_DRIFT });
+}
+
+/**
+ * Updates sky and ocean for one camera and viewport.
+ * @param {Environment} env
+ * @param {import('three').PerspectiveCamera} camera
+ * @param {{ width: number, height: number }} viewport drawing-buffer pixels
+ * @param {number} t seconds
+ */
+export function updateEnvironment(env, camera, viewport, t) {
+  updateSky(env.sky, camera, viewport, { x: env.wind.x * CLOUD_DRIFT * t, z: env.wind.z * CLOUD_DRIFT * t });
+  updateOcean(env.ocean, camera, viewport, t);
+}
