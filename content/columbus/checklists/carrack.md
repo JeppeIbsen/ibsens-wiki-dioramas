@@ -22,7 +22,11 @@ Scale: a carrack of about 19 m is 110 px long in the medium shot → silhouette 
 
 - rudder → carrack article gives a stern rudder only for the older cog-like ships; draw a plain stern rudder (main states Pinta had one)
 - hull colour → dark brown wood
-- armament, deck height, proportions of castles → none drawn
+- armament → none drawn
+- proportions (deck height, castle heights, mast heights, yard lengths) → neutral ones in `assets/ships/carrack.js`: aftcastle 12 % and forecastle 10 % of the deck length high, mainmast 92 % of the deck length, main yard 2.1 beams
+- topsail and spritsail sizes → neutral: topsails about 0.17 of their mast's height deep, spritsail under the outer quarter of the bowsprit
+- rigging → neutral detail (plan §5.2): three shrouds a side per mast and one stay per mast, drawn as one-pixel lines
+- hull seams → neutral detail: strakes painted in two browns with dark wales, not single planks
 - Santa María's own sail colours → plain off-white
 
 ## Conflicts

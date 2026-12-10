@@ -26,6 +26,7 @@ import { applySkyLook, createSkyUniforms } from './sky-uniforms.js';
  * @property {THREE.DirectionalLight} sunLight
  * @property {THREE.HemisphereLight} skyLight
  * @property {{ x: number, z: number }} wind velocity in metres per second
+ * @property {string} foam foam colour of the current light, sRGB hex (wakes use it)
  */
 
 /** Built wave sets per sea state, so switching settings every frame (the sheet) stays cheap. */
@@ -45,6 +46,16 @@ export function buildSea(sea) {
   return built;
 }
 
+/**
+ * A sea state's wind as a velocity on the sea plane, metres per second.
+ * @param {import('../../assets/sea-states.js').SeaState} sea
+ * @returns {{ x: number, z: number }}
+ */
+export function windVelocity(sea) {
+  const toward = vectorFromBearing(towardFrom(sea.wind.fromDeg));
+  return { x: toward.x * sea.wind.speed, z: toward.z * sea.wind.speed };
+}
+
 /** Foam drifts at a small fraction of the wind speed; clouds aloft a bit faster than the wind. */
 const FOAM_DRIFT = 0.08;
 const CLOUD_DRIFT = 1.5;
@@ -61,7 +72,7 @@ export function createEnvironment(scene) {
   const sunLight = new THREE.DirectionalLight();
   const skyLight = new THREE.HemisphereLight();
   scene.add(sky.mesh, ocean.mesh, sunLight, sunLight.target, skyLight);
-  return { skyUniforms, sky, ocean, sunLight, skyLight, wind: { x: 0, z: 0 } };
+  return { skyUniforms, sky, ocean, sunLight, skyLight, wind: { x: 0, z: 0 }, foam: '#ffffff' };
 }
 
 /**
@@ -90,8 +101,8 @@ export function applySetting(env, setting) {
   setLights(env, setting.light, sun);
   setHeavens(env.sky, setting.light.heavens, northStarDirection(setting.time.latitudeDeg));
   setOceanLook(env.ocean, setting.light.sea);
-  const toward = vectorFromBearing(towardFrom(setting.sea.wind.fromDeg));
-  env.wind = { x: toward.x * setting.sea.wind.speed, z: toward.z * setting.sea.wind.speed };
+  env.foam = setting.light.sea.foam;
+  env.wind = windVelocity(setting.sea);
   const { waves, ripples } = buildSea(setting.sea);
   setOceanWaves(env.ocean, waves, ripples, setting.sea.foam, { x: env.wind.x * FOAM_DRIFT, z: env.wind.z * FOAM_DRIFT });
 }

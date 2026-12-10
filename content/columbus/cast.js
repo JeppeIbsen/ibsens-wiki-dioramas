@@ -1,0 +1,48 @@
+// @ts-check
+/**
+ * The cast of the Columbus article: each instance is a type builder with a handful of settings,
+ * each traceable to a checklist id (comments). Keys are the ids' first segment, so
+ * fleet-1492's "pinta.beam" is CAST.pinta's beam setting.
+ */
+import { flag } from '../../assets/props/flag.js';
+import { lombard } from '../../assets/props/lombard.js';
+import { caravel } from '../../assets/ships/caravel.js';
+import { carrack } from '../../assets/ships/carrack.js';
+import { mountOnRail } from '../../assets/ships/ship.js';
+
+/** Niña: fleet-1492 nina.deck, nina.beam (caravel type article), nina.masts, nina.crew. */
+const NINA = { deck: 15, beam: 6, masts: /** @type {3} */ (3), crew: 26 };
+
+/** lombard.md gun.ship: on the Pinta's forward starboard rail (Not stated: the place). */
+const PINTA_LOMBARD = { u: 0.42, side: /** @type {1} */ (1), inset: 0.6, tags: ['gun.ship'] };
+
+/** @type {Readonly<Record<string, import('../../assets/ships/ship.js').ShipAsset>>} */
+export const SHIPS = {
+  // fleet-1492: santa-maria.type, .deck, .masts, .crew; beam under Not stated; rig from carrack.md
+  'santa-maria': carrack({ deck: 18.9, beam: 6, masts: 3, crew: 40 }),
+  // fleet-1492: pinta.type, .deck, .beam, .masts, .rig, .crew; lombard.md gun.tube, gun.ship
+  'pinta': mountOnRail(caravel({ deck: 17, beam: 5.36, masts: 3, rig: 'square', crew: 26 }), lombard(), PINTA_LOMBARD),
+  // fleet-1492: nina.type, nina.rig (lateen until La Gomera)
+  'nina': caravel({ ...NINA, rig: 'latina' }),
+  // fleet-1492: nina-gomera.rig (main: "re-rigged to standard square sails"; plan §14)
+  'nina-gomera': caravel({ ...NINA, rig: 'square' }),
+};
+
+/** Flags carried ashore (fleet-1492 flags.royal, flags.captains); sizes are Not stated. */
+export const PROPS = {
+  'royal-flag': flag({ design: 'royal', tags: ['flags.royal'] }),
+  'captains-flag': flag({ design: 'green-cross', tags: ['flags.captains'] }),
+};
+
+/** @type {Readonly<Record<string, import('../../src/kit/part.js').Asset>>} */
+export const CAST = { ...SHIPS, ...PROPS };
+
+/**
+ * Type variants the type checklists describe but no chapter uses (caravel.md: sails.mixed and
+ * the caravela redonda). The ships sheet shows them; the coverage test counts them.
+ * @type {Readonly<Record<string, import('../../assets/ships/ship.js').ShipAsset>>}
+ */
+export const SAMPLES = {
+  'caravel-mixed': caravel({ deck: 16, beam: 5.5, masts: 3, rig: 'mixed', sails: ['square', 'square', 'lateen'] }),
+  'caravel-redonda': caravel({ deck: 18, beam: 6, rig: 'redonda' }),
+};

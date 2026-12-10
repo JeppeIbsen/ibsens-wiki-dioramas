@@ -56,3 +56,12 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   Check `netstat -ano | grep :8080` and stop that PID if it is yours.
 - M1: Shaders: compare against the CPU twin in tests, and judge the look only on the sheet at
   1920x1080. Aliasing (moire on the sea) showed only in the browser.
+- M2: Node cannot resolve the bare `three` import. Tests that need three import
+  `../vendor/three/three.module.js`, and `render/` stays out of node tests. Keep logic in
+  `core/`, `kit/` and `assets/` so it can be tested.
+- M2: A part's `tags` are the checklist ids it draws, and `tests/coverage.test.js` checks them.
+  When a new thing is built, tag its parts and add its checklist to `BUILT` there.
+- M2: Joints (yards, vanes) ease in from angle 0 after a page load, so a screenshot taken in the
+  first second shows them mid-swing. Wait a few seconds before judging them.
+- M2: A wake seen from 3-6° above the sea is only 1-2 px tall. Judge wakes on the wide shot
+  or a sheet cell, not in a close beam view.

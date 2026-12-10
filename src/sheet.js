@@ -1,33 +1,26 @@
 // @ts-check
 /**
  * The contact sheet: sheet.html?view=<name> shows assets and settings at fixed seeds on an exact
- * 1920x1080 canvas, scaled to fit the window (so pixel sizes are true). Click a cell to see it
- * full size; click again or press Esc to go back. F3 shows the performance overlay.
+ * 1920x1080 canvas, scaled to fit the window (so pixel sizes are true). Click a cell to see its
+ * whole frame; click again or press Esc to go back. F3 shows the performance overlay.
  *
- * Views: ocean (every setting in every shot, with the test box).
+ * Views: ocean (every setting in every shot), ships (the fleet from three angles, medium and
+ * wide), types (caravel samples, close shot, lombard and flags). ships and types take ?setting=.
  */
-import { SETTINGS } from '../assets/settings.js';
-import { SHOT_KINDS, computeShotPose, pixelsPerMetre, readShot } from './core/shot-pose.js';
-import { applySetting, buildSea, createEnvironment, updateEnvironment } from './render/environment.js';
+import { CLOTH_TIME } from './render/compile.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
-import { applyShotPose } from './render/shots.js';
 import { createStage, fixStageSize, renderStage } from './render/stage.js';
-import { createFloatingBox, rideWaves } from './render/test-box.js';
+import { BOARD } from './sheet/common.js';
+import { buildOceanView } from './sheet/ocean-view.js';
+import { buildShipsView } from './sheet/ships-view.js';
+import { buildTypesView } from './sheet/types-view.js';
 import { bindHotkeys } from './ui/hotkeys.js';
 
-const BOARD = { width: 1920, height: 1080 };
-const SAILOR_HEIGHT = 1.7;
+/** @typedef {import('./sheet/common.js').SheetCell} SheetCell */
 
-/**
- * @typedef {object} Cell
- * @property {string} setting
- * @property {string} shot
- * @property {number} x left, board pixels
- * @property {number} y top, board pixels
- * @property {number} w
- * @property {number} h
- */
+/** @type {Readonly<Record<string, (stage: import('./render/stage.js').Stage) => import('./sheet/common.js').SheetView>>} */
+const VIEWS = { ocean: buildOceanView, ships: buildShipsView, types: buildTypesView };
 
 /**
  * Finds an element by id, with its expected type.
@@ -56,104 +49,81 @@ function fitBoard(board) {
 }
 
 /**
- * Every setting (rows) in every shot (columns).
- * @returns {Cell[]}
- */
-function layoutGrid() {
-  const settings = Object.keys(SETTINGS);
-  const shots = Object.keys(SHOT_KINDS);
-  const w = BOARD.width / shots.length;
-  const h = BOARD.height / settings.length;
-  return settings.flatMap((setting, row) => shots.map((shot, col) => ({ setting, shot, x: col * w, y: row * h, w, h })));
-}
-
-/**
- * Writes one label per cell: setting, shot, and how tall a sailor is there.
+ * Writes one label per shown cell.
  * @param {HTMLElement} labels
- * @param {Cell[]} cells
+ * @param {{ cell: SheetCell, area: SheetCell }[]} shown
  */
-function showLabels(labels, cells) {
-  labels.replaceChildren(...cells.map((cell) => {
+function showLabels(labels, shown) {
+  labels.replaceChildren(...shown.map(({ cell, area }) => {
     const div = document.createElement('div');
     div.className = 'label';
-    div.style.left = `${cell.x + 8}px`;
-    div.style.top = `${cell.y + 8}px`;
-    const sailor = SAILOR_HEIGHT * pixelsPerMetre(cell.shot, cell.h);
-    div.textContent = `${cell.setting} · ${cell.shot} · sailor ${sailor.toFixed(1)} px`;
+    div.style.left = `${area.x + 8}px`;
+    div.style.top = `${area.y + 8}px`;
+    div.textContent = cell.label;
     return div;
   }));
 }
 
 /**
- * Reads the cells to show from the URL: one focused cell, or the whole grid.
- * @returns {Cell[]}
+ * The cells to draw: the focused one (?cell=) over the whole board, or all of them.
+ * @param {SheetCell[]} cells
+ * @returns {{ cell: SheetCell, area: SheetCell }[]}
  */
-function readCells() {
-  const params = new URLSearchParams(location.search);
-  const setting = params.get('setting') ?? '';
-  const shot = params.get('shot') ?? '';
-  if (Object.hasOwn(SETTINGS, setting) && Object.hasOwn(SHOT_KINDS, shot)) {
-    return [{ setting, shot, x: 0, y: 0, w: BOARD.width, h: BOARD.height }];
-  }
-  return layoutGrid();
+function readShown(cells) {
+  const focus = cells.find((c) => c.id === new URLSearchParams(location.search).get('cell'));
+  if (focus) return [{ cell: focus, area: { ...focus, x: 0, y: 0, w: BOARD.width, h: BOARD.height } }];
+  return cells.map((cell) => ({ cell, area: cell }));
 }
 
 /**
- * Switches between the grid and one focused cell by rewriting the URL.
- * @param {Cell | null} cell the cell to focus, or null for the grid
+ * Focuses a cell (or goes back to all cells) by rewriting the URL.
+ * @param {SheetCell | null} cell
  */
 function focusCell(cell) {
-  const params = new URLSearchParams({ view: 'ocean' });
-  if (cell) {
-    params.set('setting', cell.setting);
-    params.set('shot', cell.shot);
-  }
+  const params = new URLSearchParams(location.search);
+  if (cell) params.set('cell', cell.id);
+  else params.delete('cell');
   history.replaceState(null, '', `?${params}`);
 }
 
 /**
- * Renders one cell: its setting, its box, its shot, in its part of the canvas.
+ * Sets the camera's projection for an area; returns the frame size the environment should use.
+ * A cropped cell is a true-scale piece of the middle of a 1920x1080 frame.
+ * @param {import('three').PerspectiveCamera} camera
+ * @param {SheetCell} cell
+ * @param {SheetCell} area
+ */
+function frameArea(camera, cell, area) {
+  const crop = cell.framing === 'crop' && area === cell;
+  if (crop) camera.setViewOffset(BOARD.width, BOARD.height, (BOARD.width - area.w) / 2, (BOARD.height - area.h) / 2, area.w, area.h);
+  else camera.clearViewOffset();
+  camera.aspect = crop ? BOARD.width / BOARD.height : area.w / area.h;
+  camera.updateProjectionMatrix();
+  return crop ? { width: BOARD.width, height: BOARD.height } : { width: area.w, height: area.h };
+}
+
+/**
+ * Renders one cell into its area of the canvas.
  * @param {import('./render/stage.js').Stage} stage
- * @param {import('./render/environment.js').Environment} env
- * @param {Record<string, import('./render/test-box.js').FloatingBox>} boxes
- * @param {Cell} cell
+ * @param {import('./sheet/common.js').SheetView} view
+ * @param {{ cell: SheetCell, area: SheetCell }} shown
  * @param {number} t
  */
-function renderCell(stage, env, boxes, cell, t) {
-  applySetting(env, SETTINGS[cell.setting]);
-  for (const [name, box] of Object.entries(boxes)) box.object.visible = name === cell.setting;
-  stage.camera.aspect = cell.w / cell.h;
-  stage.camera.updateProjectionMatrix();
-  const box = boxes[cell.setting];
-  applyShotPose(stage.camera, computeShotPose(readShot([cell.shot, 'test-box', { bearingDeg: 120 }]), { ...box.place, y: 0 }, t));
-  updateEnvironment(env, stage.camera, { width: cell.w, height: cell.h }, t);
-  const bottom = BOARD.height - cell.y - cell.h;
-  stage.renderer.setViewport(cell.x, bottom, cell.w, cell.h);
-  stage.renderer.setScissor(cell.x, bottom, cell.w, cell.h);
+function renderCell(stage, view, { cell, area }, t) {
+  const viewport = frameArea(stage.camera, cell, area);
+  view.prepare(cell, t, viewport);
+  const bottom = BOARD.height - area.y - area.h;
+  stage.renderer.setViewport(area.x, bottom, area.w, area.h);
+  stage.renderer.setScissor(area.x, bottom, area.w, area.h);
   renderStage(stage);
 }
 
 /**
- * Builds the ocean view: one environment, one floating box per setting.
- * @param {import('./render/stage.js').Stage} stage
- */
-function buildOceanView(stage) {
-  const env = createEnvironment(stage.scene);
-  /** @type {Record<string, import('./render/test-box.js').FloatingBox>} */
-  const boxes = {};
-  for (const name of Object.keys(SETTINGS)) {
-    boxes[name] = createFloatingBox({ x: 0, z: 0, headingDeg: 270 });
-    stage.scene.add(boxes[name].object);
-  }
-  return { env, boxes };
-}
-
-/**
  * Finds the cell under a click, in board pixels.
- * @param {Cell[]} cells
+ * @param {SheetCell[]} cells
  * @param {MouseEvent} event
  * @param {{ scale: number, left: number, top: number }} fit
- * @returns {Cell | undefined}
+ * @returns {SheetCell | undefined}
  */
 function findClickedCell(cells, event, fit) {
   const x = (event.clientX - fit.left) / fit.scale;
@@ -174,7 +144,8 @@ function showMessage(text) {
 
 /** Builds the sheet and starts it. */
 function startSheet() {
-  if (new URLSearchParams(location.search).get('view') !== 'ocean') return showMessage('Unknown view. Try sheet.html?view=ocean');
+  const name = new URLSearchParams(location.search).get('view') ?? '';
+  if (!Object.hasOwn(VIEWS, name)) return showMessage(`Unknown view. Try ${Object.keys(VIEWS).map((v) => `?view=${v}`).join(', ')}`);
   const board = findElement('board', HTMLDivElement);
   const labels = findElement('labels', HTMLDivElement);
   const stage = createStage(findElement('stage', HTMLCanvasElement));
@@ -182,17 +153,18 @@ function startSheet() {
   stage.renderer.setScissorTest(true);
   let fit = fitBoard(board);
   addEventListener('resize', () => { fit = fitBoard(board); });
-  let cells = readCells();
-  showLabels(labels, cells);
-  /** @param {Cell | null} cell */
-  const show = (cell) => { focusCell(cell); cells = readCells(); showLabels(labels, cells); };
-  board.addEventListener('click', (e) => show(cells.length > 1 ? findClickedCell(cells, e, fit) ?? null : null));
+  const view = VIEWS[name](stage);
+  let shown = readShown(view.cells);
+  showLabels(labels, shown);
+  /** @param {SheetCell | null} cell */
+  const show = (cell) => { focusCell(cell); shown = readShown(view.cells); showLabels(labels, shown); };
+  board.addEventListener('click', (e) => show(shown.length > 1 ? findClickedCell(view.cells, e, fit) ?? null : null));
   const overlay = createPerfOverlay(document.body);
   bindHotkeys(window, { F3: () => togglePerfOverlay(overlay), Escape: () => show(null) });
-  const { env, boxes } = buildOceanView(stage);
   startFrameLoop(stage, overlay, (t, dt) => {
-    for (const [name, box] of Object.entries(boxes)) rideWaves(box, buildSea(SETTINGS[name].sea).waves, t, dt);
-    for (const cell of cells) renderCell(stage, env, boxes, cell, t);
+    CLOTH_TIME.value = t;
+    view.update(t, dt);
+    for (const s of shown) renderCell(stage, view, s, t);
   });
 }
 

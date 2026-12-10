@@ -21,8 +21,8 @@ Scale: ships of 15-19 m are 90-110 px long in the medium shot → hull, masts, s
 | nina.deck | deck length | about 15 m (50 ft) | nina | "around 50 feet (15 m) in length on deck" |
 | nina.beam | beam | about 6 m (type article, no own figure) | caravel | "with a beam of 6 m" |
 | nina.masts | masts | three | nina | "Often said to have had three masts" |
-| nina.rig.before | rig before La Gomera | lateen sails | main | "the Niña's lateen sails" |
-| nina.rig.after | rig after La Gomera | square sails | main | "re-rigged to standard square sails" |
+| nina.rig | rig before La Gomera | lateen sails | main | "the Niña's lateen sails" |
+| nina-gomera.rig | rig after La Gomera | square sails | main | "re-rigged to standard square sails" |
 | nina.crew | crew | 26 | nina | "Niña carried 26 men" |
 | flags.royal | royal flag | carried ashore by Columbus: Castile and Aragon arms | main | "the royal flag was the flag of the Catholic Monarchs, which shows the heraldry of Castile and Aragon" |
 | flags.captains | captains' flags | two flags with a green cross (the letters F and Y are too small to draw) | main | "two flags bearing a green cross and the letters F and Y" |
@@ -30,9 +30,11 @@ Scale: ships of 15-19 m are 90-110 px long in the medium shot → hull, masts, s
 ## Not stated
 
 - flags flown on the ships → none drawn; main gives only the flags carried ashore
+- flags carried ashore: size → 1.4 × 0.95 m on a 3.2 m staff; royal flag layout → quarterly, Castile (gold castle on red) in the first and fourth quarters, Aragon (red and gold stripes) in the second and third; captains' flags' field → white
 - Santa María's and Niña's rudders → stern rudder, as for Pinta
 - Santa María's beam, Niña's own beam → Santa María about 6 m; Niña 6 m (type article)
 - hull and sail colours → dark brown hull, off-white sails
+- Pinta's square rig → square sails on all three masts and no topsails, read literally like the Niña's re-rig
 - Pinta's tonnage → not drawn. Niña after the re-rig → three masts, all square sails, decked (plan §14)
 
 ## Conflicts

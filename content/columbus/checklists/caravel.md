@@ -22,6 +22,10 @@ Scale: a caravel of 15-18 m is 90-105 px long in the medium shot → silhouette 
 - bowsprit, rudder → small bowsprit and a stern rudder (main states Pinta had a rudder)
 - hull colour → dark brown wood
 - armament → none drawn
+- castles on the latina and square-rigged caravels → a low aft deck only (7 % of the deck length high), no forecastle
+- redonda castle heights → 8.5 % (aft) and 7 % (fore) of the deck length, lower than the carrack's 12 % and 10 %
+- lateen yard → 1.15 times its mast's height, slanting 50° up toward the stern; square sails on caravels have no topsails
+- rigging and hull seams → neutral detail as on the carrack (shrouds and stays as one-pixel lines, painted strakes)
 - the term "caravela latina" does not occur in the caravel article; only the description above
 
 ## Conflicts
