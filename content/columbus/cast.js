@@ -17,8 +17,11 @@ import { mountOnRail } from '../../assets/ships/ship.js';
 /** Niña: fleet-1492 nina.deck, nina.beam (caravel type article), nina.masts, nina.crew. */
 const NINA = { deck: 15, beam: 6, masts: /** @type {3} */ (3), crew: 26 };
 
-/** lombard.md gun.ship: on the Pinta's forward starboard rail (Not stated: the place). */
-const PINTA_LOMBARD = { u: 0.42, side: /** @type {1} */ (1), inset: 0.6, tags: ['gun.ship'] };
+/**
+ * lombard.md gun.ship: on the Pinta, fired by her captain. Not stated: the place; at the
+ * starboard rail of her aft deck, where her captain stands, so he can reach it.
+ */
+const PINTA_LOMBARD = { u: -0.74, side: /** @type {1} */ (1), inset: 0.6, tags: ['gun.ship'] };
 
 /** @type {Readonly<Record<string, import('../../assets/ships/ship.js').ShipAsset>>} */
 export const SHIPS = {

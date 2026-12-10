@@ -14,7 +14,7 @@ Scale: the gun is about 1.5-2 m long, so 9-12 px in the medium shot → one tube
 
 - barrel length and calibre → about 1.5 m long, wider at the breech; the only figure is for the shot: "70–90 lb (32–41 kg) balls"
 - mount → no source says how it was mounted. Draw a low wooden block at the rail.
-- position on Pinta's deck → rail on the side facing the sighting, drawn by choice
+- position on Pinta's deck → starboard rail of her aft deck, where her captain stands (main: he fired it), drawn by choice
 - gun colour → dark iron
 
 ## Conflicts

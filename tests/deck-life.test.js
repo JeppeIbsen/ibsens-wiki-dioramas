@@ -5,7 +5,7 @@ import { POSES } from '../assets/figures/poses.js';
 import { onLevel, planDeck, standHeight } from '../assets/ships/deck-plan.js';
 import { deckAt } from '../assets/ships/hull-form.js';
 import { FIGURES, SHIPS } from '../content/columbus/cast.js';
-import { createDeckLife, musterCrew, orderSailors, releaseSailors, stepDeckLife } from '../src/core/deck-life.js';
+import { createDeckLife, musterCrew, orderSailors, orderToPost, releaseSailors, stepDeckLife } from '../src/core/deck-life.js';
 import { near } from './helpers/near.js';
 
 /**
@@ -44,10 +44,14 @@ test('deck plan: the carrack has three decks, the caravels two; castle decks are
   assert.ok(standHeight(plan, 'aftcastle', 8) > standHeight(plan, 'main', 8) + 1);
 });
 
-test('deck plan: the Pinta has a post behind her lombard, facing out over it', () => {
-  const post = planDeck(SHIPS.pinta).posts.find((p) => p.kind === 'lombard') ?? assert.fail('no lombard post');
+test('deck plan: the Pinta has a post behind her lombard on her aft deck, by her captain, facing out', () => {
+  const plan = planDeck(SHIPS.pinta);
+  const post = plan.posts.find((p) => p.kind === 'lombard') ?? assert.fail('no lombard post');
+  const stern = plan.posts.find((p) => p.id === 'stern') ?? assert.fail();
   assert.equal(post.faceDeg, 90);
-  assert.ok(post.x > 0 && post.z < 0, 'forward, starboard');
+  assert.equal(post.level, 'aftcastle');
+  assert.equal(post.level, stern.level, 'Pinzón can walk to it');
+  assert.ok(post.x > 0 && post.z > 0, 'aft, starboard');
 });
 
 test('muster: named figures board their ships, then the unnamed crew up to the crew size', () => {
@@ -93,15 +97,34 @@ test('deck life: an order takes sailors there until released, then they go back 
   const { life } = runDeck('pinta', 1);
   const pinzon = life.sailors.find((s) => s.id === 'pinzon') ?? assert.fail();
   const gun = life.plan.posts.find((p) => p.kind === 'lombard') ?? assert.fail();
-  orderSailors(life, ['pinzon'], () => ({ x: gun.x, z: gun.z, pose: 'fire', faceDeg: gun.faceDeg, held: 'linstock' }));
-  /** @type {string[]} */
-  const kinds = [];
-  for (let t = 0; t < 30; t += 1 / 30) kinds.push(...stepDeckLife(life, POSES, 1 / 30).filter((e) => e.sailor === 'pinzon').map((e) => e.kind));
+  const step = (/** @type {number} */ seconds) => {
+    /** @type {string[]} */
+    const kinds = [];
+    for (let t = 0; t < seconds; t += 1 / 30) kinds.push(...stepDeckLife(life, POSES, 1 / 30).filter((e) => e.sailor === 'pinzon').map((e) => e.kind));
+    return kinds;
+  };
+  orderToPost(life, 'pinzon', 'lombard', 'fire', 'linstock');
+  const first = step(20);
   near(pinzon.x, gun.x, 1e-6);
   assert.equal(pinzon.motion.pose, 'fire');
-  assert.ok(kinds.includes('footstep') && kinds.filter((k) => k === 'fire').length === 1, 'walks there, fires once');
+  assert.equal(first.filter((k) => k === 'fire').length, 1, 'fires once, however long he stands there');
+  orderToPost(life, 'pinzon', 'lombard', 'fire', 'linstock');
+  assert.equal(step(5).filter((k) => k === 'fire').length, 1, 'a second order fires again');
   releaseSailors(life, ['pinzon']);
-  for (let t = 0; t < 30; t += 1 / 30) stepDeckLife(life, POSES, 1 / 30);
+  step(30);
   assert.ok(!pinzon.ordered);
   assert.throws(() => orderSailors(life, ['nobody'], () => ({ x: 0, z: 0, pose: 'idle', faceDeg: 0 })), /No sailor/);
+  assert.throws(() => orderToPost(life, 'triana', 'lombard', 'fire'), /triana is on the main deck/);
+});
+
+test('deck life: whoever holds a post moves off it when someone is ordered there', () => {
+  const { life } = runDeck('santa-maria', 1);
+  const bow = life.plan.posts.find((p) => p.id === 'bow') ?? assert.fail();
+  const holder = life.sailors.find((s) => s.post === bow);
+  const sailor = life.sailors.find((s) => s.level === bow.level && s !== holder) ?? assert.fail();
+  orderToPost(life, sailor.id, 'bow', 'point');
+  for (let t = 0; t < 15; t += 1 / 30) stepDeckLife(life, POSES, 1 / 30);
+  assert.equal(sailor.post, bow);
+  assert.ok(life.sailors.filter((s) => s.post === bow).length === 1, 'one sailor to a post');
+  if (holder) assert.ok(Math.hypot(holder.x - bow.x, holder.z - bow.z) > 0.3, 'the holder stepped aside');
 });

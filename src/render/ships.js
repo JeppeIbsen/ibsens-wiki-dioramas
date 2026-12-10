@@ -10,6 +10,9 @@ import { vectorFromBearing } from '../core/compass.js';
 import { apparentWind, computeHeel, rideWithHeel, rudderAngle, steerCourse } from '../core/sailing.js';
 import { computeWavePhases } from '../core/waves.js';
 import { createWake, hullFoamEdges, recordWake, wakeRibbon } from '../core/wake.js';
+import * as THREE from 'three';
+import { locatePart } from '../kit/flatten.js';
+import { applyToPoint, applyToVector } from '../kit/transform.js';
 import { compileParts } from './compile.js';
 import { applyFloatPose } from './floating.js';
 import { createJointStates, moveJoints } from './joints.js';
@@ -93,4 +96,21 @@ export function sailShip(actor, sea, goalDeg, t, dt) {
 export function fadeRopes(actor, camera) {
   const d = camera.position.distanceTo(actor.compiled.object.position);
   actor.compiled.lineMaterial.opacity = Math.max(ROPE_MIN_OPACITY, Math.min(1, ROPE_NEAR / d));
+}
+
+/**
+ * Where a named part of a ship is in the world, and which way its +y points (a muzzle's bore).
+ * The part must not sit on a moving (jointed) part.
+ * @param {ShipActor} actor
+ * @param {string} name
+ * @returns {{ at: [number, number, number], dir: [number, number, number] } | null}
+ */
+export function partInWorld(actor, name) {
+  const m = locatePart(actor.asset.root, name);
+  if (!m) return null;
+  const object = actor.compiled.object;
+  object.updateMatrixWorld();
+  const at = object.localToWorld(new THREE.Vector3(...applyToPoint(m, 0, 0, 0)));
+  const dir = new THREE.Vector3(...applyToVector(m, 0, 1, 0)).transformDirection(object.matrixWorld);
+  return { at: [at.x, at.y, at.z], dir: [dir.x, dir.y, dir.z] };
 }

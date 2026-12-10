@@ -6,6 +6,7 @@ import { CREW_GARMENTS, figure, scaleRig } from '../assets/figures/figure.js';
 import { HAND_PROPS, POSES } from '../assets/figures/poses.js';
 import { JOINTS, aimJoints, blendJoints, crossedEvents, poseClock, samplePose, solveFigure } from '../src/core/pose.js';
 import { near } from './helpers/near.js';
+import { advanceMotion, changePose, createMotion } from '../src/core/figure-motion.js';
 
 const RIG = scaleRig(1.7);
 /** @param {string} name @param {number} [t] */
@@ -105,4 +106,10 @@ test('figure: tags name the checklist poses, which must exist', () => {
   assert.deepEqual(f.root.tags, ['pose.trap']);
   assert.equal(f.settings.ship, 'pinta');
   assert.throws(() => figure({ poses: { 'pose.x': 'dance' } }), /unknown pose/);
+});
+
+test('figure motion: the same pose keeps playing, unless asked to start again', () => {
+  const m = advanceMotion(createMotion('fire', 0), POSES, 2, 1).motion;
+  assert.equal(changePose(m, POSES, 'fire').clock, m.clock);
+  assert.equal(changePose(m, POSES, 'fire', { restart: true }).clock, 0);
 });

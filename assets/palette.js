@@ -6,6 +6,7 @@
  * Crew colours follow crew-1492's Not stated: one shared skin, muted earth-tone garments.
  * Bird colours are birds.md's: curlew brown above, light brown below; plover grey-brown.
  * Artefacts are dark and the far light warm yellow (ocean-sky: "small dark objects", "candle").
+ * Effects: pale powder smoke, a warm flash, white spray, dark ink on a paper-coloured halo.
  */
 
 /** @type {Readonly<Record<string, string>>} */
@@ -39,4 +40,9 @@ export const PALETTE = Object.freeze({
   'artefact': '#2b2620',
   'artefact-wet': '#3b3229',
   'candle': '#ffc766',
+  'smoke': '#d6d3ca',
+  'flash': '#ffd98a',
+  'spray': '#eef4f6',
+  'ink': '#24180e',
+  'ink-halo': '#efe4c8',
 });

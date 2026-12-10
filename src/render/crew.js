@@ -2,6 +2,7 @@
 /**
  * A ship's crew on deck: deck life (core/deck-life.js) drawn as figures that ride with the ship.
  */
+import * as THREE from 'three';
 import { HAND_PROPS, POSES } from '../../assets/figures/poses.js';
 import { planDeck, standHeight } from '../../assets/ships/deck-plan.js';
 import { createDeckLife, musterCrew, stepDeckLife } from '../core/deck-life.js';
@@ -67,4 +68,21 @@ export function drawCrew(crew, camera) {
       facingDeg: s.facingDeg, paints: { skin: fig.paints.skin, garment: s.garment, hose: fig.paints.hose }, held: heldBy(s),
     };
   }), camera);
+}
+
+/**
+ * Where a sailor's head is in the world.
+ * @param {Crew} crew
+ * @param {import('./ships.js').ShipActor} ship the ship the crew is aboard
+ * @param {string} id
+ * @returns {[number, number, number] | null}
+ */
+export function headInWorld(crew, ship, id) {
+  const s = crew.life.sailors.find((x) => x.id === id);
+  if (!s) return null;
+  const rig = crew.figures[s.figure].rig;
+  const head = rig.sole + rig.shin + rig.thigh + rig.torso + rig.neck + rig.head;
+  ship.compiled.object.updateMatrixWorld();
+  const p = ship.compiled.object.localToWorld(new THREE.Vector3(s.x, standHeight(crew.life.plan, s.level, s.z) + head, s.z));
+  return [p.x, p.y, p.z];
 }

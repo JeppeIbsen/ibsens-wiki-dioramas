@@ -136,3 +136,21 @@ export function walkRigidParts(rigid, visit) {
   visit(rigid);
   for (const child of rigid.children) walkRigidParts(child, visit);
 }
+
+/**
+ * Where a named part sits in its asset's frame, found depth first: the transform of its own
+ * frame. Valid for parts with no moving (jointed) part above them.
+ * @param {Part} root
+ * @param {string} name
+ * @returns {Matrix | null}
+ */
+export function locatePart(root, name) {
+  const here = placement(root.at, root.turnDeg);
+  if (root.name === name) return here;
+  for (const child of root.children) {
+    if (child.kind !== 'part') continue;
+    const found = locatePart(child, name);
+    if (found) return compose(here, found);
+  }
+  return null;
+}

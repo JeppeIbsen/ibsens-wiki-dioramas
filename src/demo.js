@@ -132,3 +132,23 @@ export function loopAhead(ship, at, spot, loop = ARTEFACT_LOOP) {
   if (distanceAhead(ship, at) > -loop.behind) return { x: at.x, z: at.z };
   return pointNear(ship, loop.ahead, spot.starboard);
 }
+
+/**
+ * The demo's signal, while the camera is on the Pinta (seconds into each round of shots): Triana
+ * shouts from her bow, Pinzón fires her lombard, and later both go back to work. This echoes the
+ * landfall (crew-1492: triana.ship, pinzon.role); the timing is a neutral choice.
+ */
+export const DEMO_SIGNAL = { ship: 'pinta', shouter: 'triana', gunner: 'pinzon', cues: { shout: 35, fire: 36, release: 46 } };
+
+/**
+ * The signal's cues that came due between t - dt and t.
+ * @param {number} t
+ * @param {number} dt
+ * @returns {string[]} 'shout', 'fire', 'release'
+ */
+export function demoCuesDue(t, dt) {
+  const round = SHOT_SECONDS * DEMO_SHOTS.length;
+  return Object.entries(DEMO_SIGNAL.cues)
+    .filter(([, at]) => Math.floor((t - at) / round) !== Math.floor((t - dt - at) / round))
+    .map(([cue]) => cue);
+}

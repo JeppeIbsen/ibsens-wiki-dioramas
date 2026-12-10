@@ -43,6 +43,7 @@ import { headingDifference } from './sailing.js';
  * @property {Post | null} post the post held, if any
  * @property {string | null} home kind of post this sailor goes back to (e.g. 'bow'), or null
  * @property {boolean} ordered true while a chapter's order runs; no routine then
+ * @property {boolean} [restart] start the ordered pose again when it is reached
  */
 
 /**
@@ -203,7 +204,8 @@ function stepSailor(life, s, poses, dt, events) {
   if (task.kind === 'walk') stepWalk(life, s, task, poses, dt);
   else {
     turnToward(s, task.faceDeg, dt);
-    s.motion = changePose(s.motion, poses, task.pose, { aimDeg: task.aimDeg ?? 0 });
+    s.motion = changePose(s.motion, poses, task.pose, { aimDeg: task.aimDeg ?? 0, restart: s.restart });
+    s.restart = false;
   }
   const rate = s.motion.pose === 'walk' ? s.speed / WALK_NOMINAL : 1;
   const played = advanceMotion(s.motion, poses, dt, rate);
@@ -276,6 +278,40 @@ export function orderSailors(life, ids, make) {
     s.ordered = true;
     walkTo(s, order.x, order.z, { kind: 'stand', pose: order.pose, faceDeg: order.faceDeg, until: Infinity, aimDeg: order.aimDeg, held: order.held ?? null });
   });
+}
+
+/**
+ * Sends anyone holding a post to another free post on the same deck.
+ * @param {DeckLife} life
+ * @param {Post} post
+ * @param {string} keep the sailor who is to have it
+ */
+function vacatePost(life, post, keep) {
+  for (const s of life.sailors.filter((x) => x.post === post && x.id !== keep)) {
+    const free = freePosts(life, s, null).filter((p) => p !== post);
+    takePost(life, s, free[0] ?? null);
+    if (s.post) walkTo(s, s.post.x, s.post.z, workAt(life, s.post));
+  }
+}
+
+/**
+ * Orders a sailor to the first post of a kind (e.g. 'lombard'), to strike a pose there facing the
+ * post's way; the pose starts again if it is already playing. Whoever held the post moves on.
+ * @param {DeckLife} life
+ * @param {string} id
+ * @param {string} kind
+ * @param {string} pose
+ * @param {string | null} [held]
+ */
+export function orderToPost(life, id, kind, pose, held = null) {
+  const post = life.plan.posts.find((p) => p.kind === kind);
+  const s = life.sailors.find((x) => x.id === id);
+  if (!post || !s) throw new Error(`No ${kind} post or no sailor "${id}" aboard`);
+  if (s.level !== post.level) throw new Error(`${id} is on the ${s.level} deck, the ${kind} post on the ${post.level}`);
+  vacatePost(life, post, id);
+  takePost(life, s, post);
+  orderSailors(life, [id], () => ({ x: post.x, z: post.z, pose, faceDeg: post.faceDeg, held }));
+  s.restart = true;
 }
 
 /**

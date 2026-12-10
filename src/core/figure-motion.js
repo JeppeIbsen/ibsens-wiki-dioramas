@@ -42,17 +42,18 @@ export function jointsNow(m, poses) {
 }
 
 /**
- * Starts another pose, blending from the current joints. The same pose keeps playing.
+ * Starts another pose, blending from the current joints. The same pose keeps playing, unless
+ * restart asks it to begin again (to fire a second time).
  * @param {FigureMotion} m
  * @param {Readonly<Record<string, Pose>>} poses
  * @param {string} pose
- * @param {{ clock?: number, aimDeg?: number }} [options]
+ * @param {{ clock?: number, aimDeg?: number, restart?: boolean }} [options]
  * @returns {FigureMotion}
  */
 export function changePose(m, poses, pose, options = {}) {
   if (!Object.hasOwn(poses, pose)) throw new Error(`Unknown pose "${pose}"`);
   const aimDeg = options.aimDeg ?? m.aimDeg;
-  if (pose === m.pose) return { ...m, aimDeg };
+  if (pose === m.pose && !options.restart) return { ...m, aimDeg };
   return { pose, clock: options.clock ?? 0, from: jointsNow(m, poses), blend: 0, aimDeg };
 }
 

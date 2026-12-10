@@ -177,16 +177,21 @@ function endPosts(form, levels) {
 }
 
 /**
- * A post behind each prop mounted at the rail (ship.js mountOnRail), facing outboard.
+ * A post behind each prop mounted at the rail (ship.js mountOnRail), facing outboard, on the deck
+ * the prop stands on (a castle's, if it is on one).
  * @param {import('../../src/kit/part.js').Part} root
+ * @param {HullForm} form
+ * @param {DeckLevel[]} levels main first
  * @returns {Post[]}
  */
-function mountPosts(root) {
+function mountPosts(root, form, levels) {
   return root.children.flatMap((child) => {
     if (child.kind !== 'part' || !child.name.endsWith('-mount')) return [];
     const side = child.at[0] >= 0 ? 1 : -1;
     const type = child.name.slice(0, -'-mount'.length);
-    return [{ id: child.name, level: 'main', kind: type, x: child.at[0] - side * MOUNT_STANDOFF, z: child.at[2], faceDeg: side > 0 ? 90 : 270 }];
+    const u = uAt(form, child.at[2]);
+    const level = levels.slice(1).find((l) => u >= l.from && u <= l.to) ?? levels[0];
+    return [{ id: child.name, level: level.name, kind: type, x: child.at[0] - side * MOUNT_STANDOFF, z: child.at[2], faceDeg: side > 0 ? 90 : 270 }];
   });
 }
 
@@ -199,7 +204,7 @@ export function planDeck(ship) {
   const levels = deckLevels(ship);
   const mastZ = ship.masts.map((m) => zAt(ship.form, m.u));
   const posts = [
-    ...endPosts(ship.form, levels), ...mountPosts(ship.root), ...mastPosts(ship.form, levels, ship.masts),
+    ...endPosts(ship.form, levels), ...mountPosts(ship.root, ship.form, levels), ...mastPosts(ship.form, levels, ship.masts),
     ...levels.flatMap((l) => [...railPosts(ship.form, l), ...openPosts(ship.form, l, mastZ)]),
   ];
   return { form: ship.form, levels, posts };
