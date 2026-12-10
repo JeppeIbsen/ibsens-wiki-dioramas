@@ -53,13 +53,17 @@ for visual detail, plug in as content.
 ```
 index.html              canvas, import map, HTML source panel
 sheet.html              contact sheet: assets, poses, beats, sounds, ocean presets (§10)
+                        (src/sheet.js; fixed 1920x1080 canvas so pixel sizes are true)
 vendor/three/           three.js r187 (pinned) plus the addons we use
 vendor/fonts/           OFL font files with their licences
 src/
   main.js               wiring only: build modules, start the loop
   core/                 PURE: no three.js, no DOM. Tested in node.
-    waves.js            CPU twin of the ocean shader (height and normal at x,z)
-    buoyancy.js         heave, pitch, roll from wave samples
+    waves.js            CPU twin of the ocean shader (height and normal at x,z); wave sets
+    buoyancy.js         heave, pitch, roll from wave samples, damped springs
+    compass.js  earth.js   bearings and world axes (+x east, -z north); horizon distance
+    sun.js  clouds.js   sun from date, hour, latitude; North Star; cumulus puffs
+    shot-pose.js        camera pose from shot data (§7 table)
     prompt-logic.js     the six prompt kinds as state machines (§6.1)
     timeline.js         chapter and beat phases (§6.3)
     actions.js          action registry: name → pure state change
@@ -74,8 +78,12 @@ src/
   render/               three.js side
     stage.js            renderer, scenes, resize, render passes
     perf-overlay.js     F3 overlay (HTML: a developer tool, not paper UI)
-    shots.js            camera shots from beat data
-    ocean.js  sky.js    ocean mesh and shader; sky, sun, fog, night
+    frame-loop.js  gpu-timer.js   loop with timing; GPU ms from timer queries
+    shots.js            applies a shot pose to the camera
+    environment.js      sky + ocean + lights from a setting (sea state, light, time)
+    ocean.js  sky.js    projected-grid ocean; full-screen sky with sun, clouds, stars
+    sky-uniforms.js  glsl/   shared sky uniforms; GLSL chunks (waves, sky colour, noise)
+    floating.js  test-box.js   float pose; M1 test box (gone in M2)
     compile.js          kit data → merged BufferGeometry per rigid part
     figures.js          instanced camera-facing figures, poses, walk events
     flock.js  fx.js     birds; smoke, flash, splash, ink marks
@@ -90,6 +98,7 @@ src/
     source-panel.js     HTML panel: quote, section, revision, checklist sources, conflicts
     hotkeys.js          global keys (F3 now; Tab, M, Esc in M4)
 assets/                 reusable across articles
+  sea-states.js  skies.js  settings.js   trade/calm seas, day/night light, named settings
   ships/ figures/ birds/ props/   type builders (§5.2)
   sounds/               foley recipes (§8)
 content/<article>/
@@ -202,12 +211,18 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
   | medium | ~340 m | 8–12 px | ~110 px |
   | close (rare) | ~120 m | ~25 px | ~320 px |
 
-- **Ocean:** Gerstner waves in the vertex shader on a grid that follows the camera, out to a
-  fogged horizon. Fresnel sky reflection, sun glint and crest foam. `core/waves.js` mirrors the
-  shader so ships can float: each ship samples bow, stern, port and starboard for heave, pitch
-  and roll. Wakes are foam ribbons. Sea-state presets come from `ocean-sky`.
-- **Sky:** a gradient dome, a sun placed by time of day, and a night preset. No moon is drawn,
-  because no source states one.
+- **Ocean (built in M1):** a projected grid: a screen-space grid whose vertices the shader casts
+  onto the sea, so detail sits where the narrow camera looks, out to the true horizon of a curved
+  Earth. Gerstner waves (same formula in `core/waves.js`, phases wrapped on the CPU), Fresnel
+  sky reflection, sun glint, crest scatter, whitecaps and haze to the horizon colour. Each wave
+  fades out when a pixel covers too much of it, measured along the wave (grazing pixels are
+  long), or reflections turn to moire. Ships sample bow, stern, port and starboard and follow
+  with damped springs. Wakes are foam ribbons (M2).
+- **Sky (built in M1):** a full-screen pass using the same sky-colour function as the ocean's
+  reflection and haze; sun by date, hour and latitude; shallow cumulus as separate puffs with
+  flat bases (a flat cloud layer seen from sea level squashes to streaks); stars and the North
+  Star at night. No moon is drawn, because no source states one.
+- **Settings:** a beat names a setting from `assets/settings.js` (sea state + light + time).
 - **Ships:** flat-shaded low-poly. Sails and flags billow in the vertex shader according to the
   wind. Yards swing when a ship turns.
 - **Figures and birds:** flat figures that turn to face the camera around the vertical axis,
@@ -297,7 +312,9 @@ Neutral choices for this chapter are in `crew-1492.md`, `ocean-sky.md` and `bird
 
 Visual checks: `sheet.html?view=ocean|ships|figures|fx|ui|sounds|beats` shows everything at
 fixed seeds. Agents look at it with Claude in Chrome at 1920×1080; Jeppe eyeballs each milestone.
-F3 shows fps, frame ms, draw calls and triangles, and each PR reports them.
+F3 shows fps, frame ms, CPU ms, GPU ms, draw calls and triangles, and each PR reports them.
+GPU ms is the number to trust: fps is capped by the display and throttled when Chrome's window
+is covered.
 
 ## 11. Code rules
 

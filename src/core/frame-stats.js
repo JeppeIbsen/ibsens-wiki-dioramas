@@ -7,6 +7,7 @@
  * @typedef {object} FrameSample
  * @property {number} intervalMs time since the previous frame started
  * @property {number} workMs CPU time spent updating and submitting this frame
+ * @property {number} [gpuMs] GPU time of a recent frame, NaN or missing if unknown
  */
 
 /**
@@ -21,6 +22,7 @@
  * @property {number} frameMs mean frame interval
  * @property {number} worstMs longest frame interval
  * @property {number} workMs mean CPU work per frame
+ * @property {number} gpuMs mean GPU time per frame, NaN if unknown
  */
 
 /**
@@ -53,11 +55,13 @@ export function recordFrame(stats, sample) {
  */
 export function summarizeFrames(stats) {
   const n = stats.samples.length;
-  if (n === 0) return { fps: 0, frameMs: 0, worstMs: 0, workMs: 0 };
+  if (n === 0) return { fps: 0, frameMs: 0, worstMs: 0, workMs: 0, gpuMs: NaN };
   const intervals = stats.samples.map((s) => s.intervalMs);
   const frameMs = intervals.reduce((a, b) => a + b, 0) / n;
   const workMs = stats.samples.reduce((sum, s) => sum + s.workMs, 0) / n;
-  return { fps: frameMs > 0 ? 1000 / frameMs : 0, frameMs, worstMs: Math.max(...intervals), workMs };
+  const gpu = stats.samples.map((s) => s.gpuMs ?? NaN).filter((ms) => Number.isFinite(ms));
+  const gpuMs = gpu.length > 0 ? gpu.reduce((a, b) => a + b, 0) / gpu.length : NaN;
+  return { fps: frameMs > 0 ? 1000 / frameMs : 0, frameMs, worstMs: Math.max(...intervals), workMs, gpuMs };
 }
 
 /**
@@ -71,6 +75,7 @@ export function formatFrameReport(summary, counts) {
     `fps        ${summary.fps.toFixed(1)}`,
     `frame ms   ${summary.frameMs.toFixed(2)} (worst ${summary.worstMs.toFixed(2)})`,
     `cpu ms     ${summary.workMs.toFixed(2)}`,
+    `gpu ms     ${Number.isFinite(summary.gpuMs) ? summary.gpuMs.toFixed(2) : 'n/a'}`,
     `draw calls ${counts.calls}`,
     `triangles  ${counts.triangles.toLocaleString('en-US')}`,
   ].join('\n');

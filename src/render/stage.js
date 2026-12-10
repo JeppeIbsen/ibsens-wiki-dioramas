@@ -11,6 +11,9 @@ export const SKY_DAY_COLOUR = 0x6f9fd2;
 
 /** Starting vertical field of view in degrees (plan §7; tuned in M1). */
 const FIELD_OF_VIEW = 30;
+/** Metres. The far plane must reach the horizon seen from the highest shot (about 34 km at 90 m). */
+const NEAR_PLANE = 1;
+const FAR_PLANE = 80000;
 
 /**
  * @typedef {object} Stage
@@ -30,7 +33,7 @@ export function createStage(canvas) {
   renderer.setClearColor(SKY_DAY_COLOUR);
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 30000);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, NEAR_PLANE, FAR_PLANE);
   return { renderer, scene, camera };
 }
 
@@ -48,12 +51,23 @@ export function resizeStage(stage) {
 }
 
 /**
- * Renders one frame. Render counts are reset here, so later passes add to the same frame.
+ * Renders the scene with the stage camera. Render counts add up until the frame loop resets them,
+ * so several passes or viewports count as one frame.
  * @param {Stage} stage
  */
 export function renderStage(stage) {
-  stage.renderer.info.reset();
   stage.renderer.render(stage.scene, stage.camera);
+}
+
+/**
+ * Fixes the drawing buffer at an exact size (the sheet uses 1920x1080 so pixel sizes are true).
+ * @param {Stage} stage
+ * @param {number} width
+ * @param {number} height
+ */
+export function fixStageSize(stage, width, height) {
+  stage.renderer.setPixelRatio(1);
+  stage.renderer.setSize(width, height, false);
 }
 
 /**
@@ -64,4 +78,14 @@ export function renderStage(stage) {
 export function readRenderCounts(stage) {
   const { calls, triangles } = stage.renderer.info.render;
   return { calls, triangles };
+}
+
+/**
+ * Size of the drawing buffer in device pixels.
+ * @param {Stage} stage
+ * @returns {{ width: number, height: number }}
+ */
+export function readViewport(stage) {
+  const size = stage.renderer.getDrawingBufferSize(new THREE.Vector2());
+  return { width: size.x, height: size.y };
 }

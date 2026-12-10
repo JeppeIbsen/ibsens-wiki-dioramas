@@ -27,7 +27,7 @@ Scale: the medium shot is about 0.17 m per pixel, so waves under about 0.35 m, r
 
 - Moon (phase, position) → draw no moon; stars only at night
 - Sea colour → deep blue by day, near-black blue at night
-- Wave height and swell → low, regular waves, under 0.35 m
+- Wave height and swell → a moderate trade-wind sea: wind waves of about 1.2 m on a long, low swell of about 0.7 m (Beaufort 4, which fits sails full and no reefing; changed 10 Dec 2026, M1)
 - Sky colour by day → plain mid blue
 - Cloud cover amount and time of day for clouds → a few small clouds by day, none at night
 - Wind strength → moderate; sails full, no reefing

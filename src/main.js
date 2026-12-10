@@ -1,14 +1,18 @@
 // @ts-check
 /**
  * Wiring only: build the modules and start the frame loop.
+ * Until chapters exist (M6) the page shows the sea with the M1 test box. URL parameters pick a
+ * setting and a shot, e.g. ?setting=trade-night&shot=medium.
  */
-import { createFrameStats, formatFrameReport, recordFrame, summarizeFrames } from './core/frame-stats.js';
-import { createPerfOverlay, showPerfReport, togglePerfOverlay } from './render/perf-overlay.js';
-import { createStage, readRenderCounts, renderStage, resizeStage } from './render/stage.js';
+import { SETTINGS } from '../assets/settings.js';
+import { SHOT_KINDS, computeShotPose, readShot } from './core/shot-pose.js';
+import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
+import { startFrameLoop } from './render/frame-loop.js';
+import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
+import { applyShotPose } from './render/shots.js';
+import { createStage, readViewport, renderStage, resizeStage } from './render/stage.js';
+import { createFloatingBox, rideWaves } from './render/test-box.js';
 import { bindHotkeys } from './ui/hotkeys.js';
-
-/** How often the overlay text refreshes, so the numbers stay readable. */
-const REPORT_EVERY_MS = 250;
 
 /**
  * Finds the stage canvas in index.html.
@@ -21,23 +25,17 @@ function findCanvas() {
 }
 
 /**
- * Starts the frame loop: render, time the frame, refresh the overlay now and then.
- * @param {import('./render/stage.js').Stage} stage
- * @param {HTMLElement} overlay
+ * Reads ?setting= and ?shot=, falling back to the trade-wind day in a wide shot.
+ * @returns {{ setting: string, shot: string }}
  */
-function startFrameLoop(stage, overlay) {
-  let stats = createFrameStats();
-  let lastFrame = performance.now();
-  let lastReport = lastFrame;
-  stage.renderer.setAnimationLoop((now) => {
-    const workStart = performance.now();
-    renderStage(stage);
-    stats = recordFrame(stats, { intervalMs: now - lastFrame, workMs: performance.now() - workStart });
-    lastFrame = now;
-    if (now - lastReport < REPORT_EVERY_MS) return;
-    lastReport = now;
-    showPerfReport(overlay, formatFrameReport(summarizeFrames(stats), readRenderCounts(stage)));
-  });
+function readViewChoice() {
+  const params = new URLSearchParams(location.search);
+  const setting = params.get('setting') ?? '';
+  const shot = params.get('shot') ?? '';
+  return {
+    setting: Object.hasOwn(SETTINGS, setting) ? setting : 'trade-day',
+    shot: Object.hasOwn(SHOT_KINDS, shot) ? shot : 'wide',
+  };
 }
 
 /** Builds everything and starts the diorama. */
@@ -47,7 +45,18 @@ function startDiorama() {
   resizeStage(stage);
   new ResizeObserver(() => resizeStage(stage)).observe(stage.renderer.domElement);
   bindHotkeys(window, { F3: () => togglePerfOverlay(overlay) });
-  startFrameLoop(stage, overlay);
+  const choice = readViewChoice();
+  const env = createEnvironment(stage.scene);
+  applySetting(env, SETTINGS[choice.setting]);
+  const box = createFloatingBox({ x: 0, z: 0, headingDeg: 270 });
+  stage.scene.add(box.object);
+  const shot = readShot([choice.shot, 'test-box', { bearingDeg: 120, drift: 0.4 }]);
+  startFrameLoop(stage, overlay, (t, dt) => {
+    rideWaves(box, env.ocean.waves, t, dt);
+    applyShotPose(stage.camera, computeShotPose(shot, { ...box.place, y: 0 }, t));
+    updateEnvironment(env, stage.camera, readViewport(stage), t);
+    renderStage(stage);
+  });
 }
 
 startDiorama();
