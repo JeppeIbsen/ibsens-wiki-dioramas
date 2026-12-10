@@ -33,19 +33,19 @@ Scale: ships of 15-19 m are 90-110 px long in the medium shot → hull, masts, s
 - Santa María's and Niña's rudders → stern rudder, as for Pinta
 - Santa María's beam, Niña's own beam → Santa María about 6 m; Niña 6 m (type article)
 - hull and sail colours → dark brown hull, off-white sails
-- Pinta's tonnage and masts per the lateen variant, Niña's mast count after the re-rig → see ASK JEPPE below
+- Pinta's tonnage → not drawn. Niña after the re-rig → three masts, all square sails, decked (plan §14)
 
 ## Conflicts
 
 | topic | main says | other source says | resolution |
 |-------|-----------|-------------------|------------|
 | place of Niña's re-rig | "at La Gomera" | nina: "re-rigged as a caravela redonda at Las Palmas, in the Canary Islands" | main wins: La Gomera |
-| type of Niña's re-rig | "re-rigged to standard square sails" | nina: "caravela redonda, with square sails"; caravel: redonda has a square foremast and "three other masts bearing lateen rig" | main wins: square sails on the fore and main masts. Whether a lateen sail stays aft is open: ASK JEPPE |
+| type of Niña's re-rig | "re-rigged to standard square sails" | nina: "caravela redonda, with square sails"; caravel: redonda has a square foremast and "three other masts bearing lateen rig" | main wins, read literally: square sails on all three masts; the source panel notes the redonda |
 | Santa María masts | not stated | santa-maria: "three small masts"; carrack: "three- or four-masted"; santa-maria replica: "four masts" | three (own article) |
-| Niña masts | not stated | nina: "three masts ... may have had four masts"; replica 4-masted | three (own article, main case); ASK JEPPE if a fourth mast is wanted |
+| Niña masts | not stated | nina: "three masts ... may have had four masts"; replica 4-masted | three (own article) |
 | Santa María tonnage | not stated | santa-maria: "about 100 tons"; caravel: "about 150 tons"; santa-maria wrecks: 100-150 tons | own article: about 100 tons (not drawn) |
 | Pinta size and tonnage | not stated | pinta: 17 m, 5.36 m, about 60 tons (also "about 70 tons"); caravel: "15–20 m with a beam of 6 m ... 60–75 tons" | own article: 17 m, 5.36 m |
 | Niña size and tonnage | not stated | nina: about 60 tons, 15 m on deck; pinta: "not more than 50 tons"; caravel: 15-20 m | own article: 15 m on deck |
 | crew per ship | "87 certain crewmen and 19 doubtful ones", no split per ship | pinta: "Santa Maria 40, La Nina 24, La Pinta 26" and "likely numbered 90 men"; nina: 26 | own articles: Pinta 26, Niña 26; Santa María 40 (only the pinta article gives it). Sum 92 lies between 87 and 106, so main is not contradicted. Niña 24 vs 26 settled by own article |
-| decks | not stated | santa-maria: one deck; pinta: "One writer says that they were all without full decks"; "only was an open vessel" for La Niña by other authorities | Santa María and Pinta decked (santa-maria, pinta: "the two larger were decked"); Niña: ASK JEPPE (open or decked; not visible from the side) |
+| decks | not stated | santa-maria: one deck; pinta: "One writer says that they were all without full decks"; "only was an open vessel" for La Niña by other authorities | Santa María and Pinta decked (santa-maria, pinta: "the two larger were decked"); Niña decked too (caravel: later types "had two or three masts and decks"; not visible from the side) |
 | ship names | "the Santa Clara, was nicknamed Niña" | pinta: Pinta's real name unknown; main: "the name of one is lost" | agree; use the nicknames |

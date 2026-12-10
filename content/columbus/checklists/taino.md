@@ -43,7 +43,7 @@ Scale: people are 8–12 px tall in the medium shot (about 0.17 m per px), so on
 
 ## Not stated
 
-- Absolute skin tone: no source gives one. The only statement is relative, from Columbus as reported in lucayan: "intermediate in skin color between Europeans and Africans" → same skin palette range as every other figure.
+- Absolute skin tone: no source gives one. The only statement is relative, from Columbus as reported in lucayan: "intermediate in skin color between Europeans and Africans" → one step darker than the Spanish crew, following that statement; the source panel shows the quote as Columbus's impression.
 - Hair, dress and paint of the Ciguayos: main names only their bows, arrows and cords → same figure style as the Taíno, bows only.
 - Canoe length, hull colour, paddle shape, paddle count, outriggers, sails: no source → plain dugout hull in wood colour, paddles as plain sticks, no sail. Paddles are not stated at all, so draw none or generic.
 - Bow and spear length, club length: no source → carried at about body height or shorter, no measure implied.

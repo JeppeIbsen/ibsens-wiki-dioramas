@@ -17,7 +17,10 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 - Every on-screen text is a verbatim quote from `content/<article>/source/`; tests check it.
   Never paraphrase, never invent names, dialogue, numbers or details.
 - Source precedence: main article, then the thing's own article, then its type article, then
-  the value stated most often. A checklist never contradicts main. Report conflicts to Jeppe.
+  the value stated most often. A checklist never contradicts main.
+- Settle content conflicts and gaps yourself (precedence, then a neutral choice), record them in
+  the checklist and list them in the PR. Jeppe cares about an article-agnostic engine, not small
+  content questions (plan §14).
 - Never read a source `.txt` whole: grep it. Never refetch a pinned source.
 - `core/` and `kit/` are pure (no three.js, DOM, globals or I/O). Side effects only in
   `main.js`, `render/`, `audio/`, `ui/`.
@@ -28,6 +31,21 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 ## Workflow
 - One branch and one PR per milestone (`m0-skeleton`, `m1-ocean`, …), one commit per step.
 - If the plan is wrong, fix `docs/plan.md` in the same PR and say why.
-- Ask Jeppe before installing anything outside the repo, loosening a test, or drawing something
-  no source supports.
+- Ask Jeppe before installing anything outside the repo or loosening a test. A detail no source
+  states needs no ask: draw it neutral and list it under "Not stated".
 - Keep `ATTRIBUTION.md` and the in-app credits current (CC BY-SA 4.0 for `content/`).
+
+## Lessons from earlier milestones
+- M0: Some working-tree files are CRLF (Jeppe's git has `core.autocrlf=true`) though git stores LF.
+  Parsers split on `/\r?\n/`. Write files as UTF-8 with LF (in Python: `encoding='utf-8',
+  newline='\n'`); a Latin-1 `taino.json` once slipped in, and names like Taíno and Niña are where it breaks.
+- M0: Count and look up content with `src/core/` (checklist, sections, quotes), not grep or awk:
+  the checklist README has an example row inside a code fence.
+- M0: Only the Items `quote` column of a checklist is tested; quotes in Conflicts and Not stated are not.
+- M0: A 1920×1080 Chrome window gives a viewport of about 1883×910, so pixel sizes come out
+  about 16% small. The sheet should draw a fixed 1920×1080 canvas (scaled to fit) so px checks are exact.
+- M0: Claude in Chrome tracks console messages only after the first `read_console_messages`
+  call: call it, reload, then read.
+- M0: fps is capped by the display (144 Hz here). In PRs, compare cpu ms, draw calls and triangles.
+- M0: `node --test tests/` fails on Node 24, hence the glob in `npm test`. Tools use
+  `import.meta.main` (Node 24 or later).

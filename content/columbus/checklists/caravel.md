@@ -28,7 +28,7 @@ Scale: a caravel of 15-18 m is 90-105 px long in the medium shot → silhouette 
 
 | topic | main says | other source says | resolution |
 |-------|-----------|-------------------|------------|
-| Niña after re-rig | "lateen sails were re-rigged to standard square sails" | caravel: redonda has a square foremast and lateen on the other masts; nina: "re-rigged as a caravela redonda ... with square sails" | main wins: square sails; see fleet-1492 (ASK JEPPE on aft lateen) |
+| Niña after re-rig | "lateen sails were re-rigged to standard square sails" | caravel: redonda has a square foremast and lateen on the other masts; nina: "re-rigged as a caravela redonda ... with square sails" | main wins: all square sails, no aft lateen (plan §14) |
 | number of masts | not stated | caravel: "two or three masts"; redonda has four | per-ship values in fleet-1492 |
 | Pinta and Niña size | not stated | caravel: "around 15–20 m with a beam of 6 m and a displacement of around 60–75 tons"; pinta: 17 m, 5.36 m | own articles win, see fleet-1492 |
 | Santa María tonnage | not stated | caravel: "a small carrack of about 150 tons"; santa-maria: "about 100 tons" | own article wins: about 100 tons |
