@@ -32,7 +32,9 @@ Scale: the medium shot is about 0.17 m per pixel, so waves under about 0.35 m, r
 - Cloud cover amount and time of day for clouds → a few small clouds by day, none at night
 - Wind strength → moderate; sails full, no reefing
 - Number and position of the artefacts → three to five, scattered
+- What the artefacts are, their shape and size → plain dark shapes nobody could name (a bar, a slab, a lump), 0.7 to 1.5 m; they bob on the waves and creep downwind while the ships pass them
 - Whether the candle light was seen from the Santa María deck or aloft → one dot at the horizon, ahead
+- The light's distance, size and motion → about 6 km ahead, a warm dot of 9 px with a soft halo; it rises and falls about 10 m (3 px) every 3 s, flickers, and fades out after about 24 s
 - Seaweed or other sea features → none drawn
 - Visibility of the North Star in the diorama (main only says the compass no longer pointed to it, on 13 Sep) → one star, no label
 

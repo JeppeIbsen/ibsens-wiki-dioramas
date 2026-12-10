@@ -5,6 +5,7 @@
  * (dark brown wood, off-white sails, dark iron). Heraldic colours draw the flags in fleet-1492.
  * Crew colours follow crew-1492's Not stated: one shared skin, muted earth-tone garments.
  * Bird colours are birds.md's: curlew brown above, light brown below; plover grey-brown.
+ * Artefacts are dark and the far light warm yellow (ocean-sky: "small dark objects", "candle").
  */
 
 /** @type {Readonly<Record<string, string>>} */
@@ -35,4 +36,7 @@ export const PALETTE = Object.freeze({
   'curlew-belly': '#a98a64',
   'plover-back': '#6b6458',
   'plover-belly': '#a49e90',
+  'artefact': '#2b2620',
+  'artefact-wet': '#3b3229',
+  'candle': '#ffc766',
 });
