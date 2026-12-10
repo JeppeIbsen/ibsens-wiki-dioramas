@@ -3,6 +3,8 @@
  * Named colours (sRGB hex) for every asset. Builders use names; render/compile.js looks them up.
  * Hull, sail and gun colours are neutral choices from the checklists' "Not stated" lists
  * (dark brown wood, off-white sails, dark iron). Heraldic colours draw the flags in fleet-1492.
+ * Crew colours follow crew-1492's Not stated: one shared skin, muted earth-tone garments.
+ * Bird colours are birds.md's: curlew brown above, light brown below; plover grey-brown.
  */
 
 /** @type {Readonly<Record<string, string>>} */
@@ -22,4 +24,15 @@ export const PALETTE = Object.freeze({
   'heraldic-green': '#2f6b3a',
   'heraldic-red': '#b3262a',
   'heraldic-gold': '#d8a62a',
+  'skin-crew': '#c09070',
+  'garment-linen': '#d2c6a6',
+  'garment-ochre': '#b08840',
+  'garment-russet': '#8c4630',
+  'garment-grey': '#77705f',
+  'garment-brown': '#674a31',
+  'hose': '#382d24',
+  'curlew-back': '#6a4e36',
+  'curlew-belly': '#a98a64',
+  'plover-back': '#6b6458',
+  'plover-belly': '#a49e90',
 });
