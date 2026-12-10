@@ -13,6 +13,8 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 ## Run
 - Serve: `npm run serve`, then open http://localhost:8080 (ES modules do not load from file://).
 - Tests: `npm test` (node --test). Run them before every commit.
+- API map: `npm run api` regenerates `docs/api.md`; run it after changing exports.
+- Tokens: `node tools/token-audit.js <session.jsonl> <session-dir>` (optional `--from`/`--to` ISO) for the PR's token report.
 - Visual checks are numbers and tests (plan §10). No screenshots without asking Jeppe first.
 
 ## Rules (details in plan §11 and §12)
