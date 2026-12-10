@@ -53,17 +53,22 @@ for visual detail, plug in as content.
 ```
 index.html              canvas, import map, HTML source panel
 sheet.html              contact sheet: assets, poses, beats, sounds, ocean presets (§10)
-                        (src/sheet.js; fixed 1920x1080 canvas so pixel sizes are true)
+                        (src/sheet.js and src/sheet/*-view.js; fixed 1920x1080 canvas so pixel
+                        sizes are true; ship cells are true-scale crops of a 1080p frame)
 vendor/three/           three.js r187 (pinned) plus the addons we use
 vendor/fonts/           OFL font files with their licences
 src/
   main.js               wiring only: build modules, start the loop
+  demo.js               what the page shows until chapters exist: the fleet under way (gone in M6)
   core/                 PURE: no three.js, no DOM. Tested in node.
     waves.js            CPU twin of the ocean shader (height and normal at x,z); wave sets
     buoyancy.js         heave, pitch, roll from wave samples, damped springs
     compass.js  earth.js   bearings and world axes (+x east, -z north); horizon distance
     sun.js  clouds.js   sun from date, hour, latitude; North Star; cumulus puffs
     shot-pose.js        camera pose from shot data (§7 table)
+    sailing.js          course and helm, apparent wind, yard swing, sail fill, heel, rudder
+    wake.js             wake ribbon points that widen and fade; foam rim along the hull
+    coverage.js         checklist ids → tags, part names or cast settings (§10)
     prompt-logic.js     the six prompt kinds as state machines (§6.1)
     timeline.js         chapter and beat phases (§6.3)
     actions.js          action registry: name → pure state change
@@ -75,6 +80,8 @@ src/
     sections.js         article sections by "== Heading =="; which section holds a quote
     frame-stats.js      numbers for the F3 overlay
   kit/                  PURE shape kit: primitives → plain data (§5.1)
+    shapes2d.js  solids.js  part.js   2D outlines; 3D solids, cloth, rope; part and repeat
+    transform.js  flatten.js   3x4 transforms; part tree → rigid parts (one per joint)
   render/               three.js side
     stage.js            renderer, scenes, resize, render passes
     perf-overlay.js     F3 overlay (HTML: a developer tool, not paper UI)
@@ -83,8 +90,9 @@ src/
     environment.js      sky + ocean + lights from a setting (sea state, light, time)
     ocean.js  sky.js    projected-grid ocean; full-screen sky with sun, clouds, stars
     sky-uniforms.js  glsl/   shared sky uniforms; GLSL chunks (waves, sky colour, noise)
-    floating.js  test-box.js   float pose; M1 test box (gone in M2)
-    compile.js          kit data → merged BufferGeometry per rigid part
+    floating.js         float pose of a hull on the sea
+    compile.js          rigid parts → one flat-shaded mesh plus rope lines each; cloth shader
+    joints.js  ships.js  wake.js   yards, rudders, flag vanes; ship actor; wake ribbon on the sea
     figures.js          instanced camera-facing figures, poses, walk events
     flock.js  fx.js     birds; smoke, flash, splash, ink marks
     paper.js  text.js   paper shader; canvas text → texture
@@ -99,7 +107,10 @@ src/
     hotkeys.js          global keys (F3 now; Tab, M, Esc in M4)
 assets/                 reusable across articles
   sea-states.js  skies.js  settings.js   trade/calm seas, day/night light, named settings
-  ships/ figures/ birds/ props/   type builders (§5.2)
+  palette.js            named colours every builder uses
+  ships/                hull-form, hull, castles, rig, ship; carrack.js, caravel.js (§5.2)
+  props/                lombard.js, flag.js
+  figures/ birds/       type builders from M3
   sounds/               foley recipes (§8)
 content/<article>/
   source/               pinned article text: <stem>.txt plus <stem>.json (revid, url)
@@ -121,12 +132,16 @@ Data flows one way: `content/` → `core/timeline` → actions → `render/` and
 ### 5.1 Primitives (`kit/`, written once)
 
 - 2D: `rect`, `circle` (ellipse too), `line`, `poly`.
-- 3D: `box`, `cyl`, `extrude(poly, depth)`, `loft(stations)` (for hulls), `cloth(w, h, segs)`
-  (sails and flags that billow).
-- Structure: `part(name, pivot, children)` and `repeat(n, fn)`.
+- 3D: `box`, `cyl`, `extrude(poly, depth)`, `loft(stations)` (for hulls), `cloth(corners)`
+  (sails and flags that billow; two equal corners make a triangle), `rope(points)` (rigging, drawn
+  as one-pixel lines because a real rope is far below a pixel).
+- Structure: `part(name, pivot, children, { turnDeg, joint, tags })` and `repeat(n, fn)`. A part
+  with a `joint` ('yard', 'lateen', 'rudder', 'vane') moves on its own; `tags` are the checklist
+  ids it draws.
 
-Each primitive returns plain data with vertices and a palette colour. `render/compile.js` turns
-each rigid part into one merged geometry with vertex colours.
+Each primitive returns plain data with vertices and a palette colour name per triangle.
+`kit/flatten.js` merges every part without a joint into the nearest moving part above it;
+`render/compile.js` turns each rigid part into one merged geometry with vertex colours.
 
 ### 5.2 Type builders (`assets/`, written once per type)
 
@@ -144,16 +159,18 @@ no extra tokens per asset. Neutral detail never encodes a claim, and checklists 
 ### 5.3 Instances (`content/<article>/cast.js`, written per article)
 
 ```js
-export const santaMaria = carrack({
-  deck: 18.9, masts: 3, castles: 'fore+aft',          // fleet-1492: santa-maria.deck, .masts
-  sails: ['square', 'square', 'lateen'],              // carrack: rig
-});
-export const nina = caravel({ deck: 15, masts: 3, sails: 'lateen' });
-export const ninaGomera = { ...nina, sails: 'square' }; // main: re-rigged at La Gomera
+export const SHIPS = {
+  'santa-maria': carrack({ deck: 18.9, beam: 6, masts: 3, crew: 40 }),   // fleet-1492 ids
+  'pinta': mountOnRail(caravel({ deck: 17, beam: 5.36, rig: 'square', crew: 26 }), lombard(), …),
+  'nina': caravel({ deck: 15, beam: 6, rig: 'latina', crew: 26 }),
+  'nina-gomera': caravel({ deck: 15, beam: 6, rig: 'square', crew: 26 }), // main: re-rigged
+};
 ```
 
-An instance is a handful of numbers, each traceable to a checklist id. The LLM writes level 3
-most often, level 2 sometimes, level 1 rarely.
+An instance is a handful of numbers, each traceable to a checklist id. Cast keys are the ids'
+first segment, so `pinta.beam` is the Pinta's `beam` setting. `cast.js` also holds props (the
+flags) and `SAMPLES`: type variants a type checklist describes but no chapter uses. The LLM writes
+level 3 most often, level 2 sometimes, level 1 rarely.
 
 ### 5.4 Checklists
 
@@ -223,8 +240,13 @@ panel, M to mute, F3 for the performance overlay, Esc for the chapter list.
   flat bases (a flat cloud layer seen from sea level squashes to streaks); stars and the North
   Star at night. No moon is drawn, because no source states one.
 - **Settings:** a beat names a setting from `assets/settings.js` (sea state + light + time).
-- **Ships:** flat-shaded low-poly. Sails and flags billow in the vertex shader according to the
-  wind. Yards swing when a ship turns.
+- **Ships (built in M2):** flat-shaded low-poly; one mesh per rigid part (hull with masts, each
+  yard with its sails, the rudder). Sails and flags billow and ripple in the vertex shader. Yards
+  swing to meet the apparent wind within a limit (square 35°, lateen 65°) and lag behind on a
+  turn; the ship heels outward on a turn and away from the wind; the rudder follows the turn.
+  Rigging ropes are one-pixel lines that fade with distance. Wakes are foam ribbons laid on the
+  CPU twin of the waves, nearly solid when young; seen from 3-6° above the sea they are thin
+  bright lines, which is how a wake looks from that low.
 - **Figures and birds:** flat figures that turn to face the camera around the vertical axis,
   instanced per part, posed from keyframes, and parented to their ship so they roll with it.
   Walk cycles emit footstep events. Birds are an instanced flock.
@@ -306,11 +328,13 @@ Neutral choices for this chapter are in `crew-1492.md`, `ocean-sky.md` and `bird
 - **sources:** every `<stem>.txt` has a `<stem>.json` with a revid, and `ATTRIBUTION.md` lists every source.
 - **quotes:** every beat and checklist quote is verbatim in its source (runs of whitespace ignored).
 - **sections:** every beat quote sits under the heading its beat names.
-- **checklists:** the format parses; from M2 on, every id resolves to a part or setting of the built asset.
+- **checklists:** the format parses. **coverage** (from M2): every id of a built checklist resolves
+  to a tag or part of the built things, or to a cast entry's setting (`core/coverage.js`). Ids a
+  later milestone draws are listed as deferred, and the test fails once one resolves.
 - **schema:** chapters and beats reference existing actors, shots, sounds and prompt kinds.
 - **unit tests** for `core/` and `kit/`: waves, buoyancy, prompt-logic, timeline, text layout, primitives.
 
-Visual checks: `sheet.html?view=ocean|ships|figures|fx|ui|sounds|beats` shows everything at
+Visual checks: `sheet.html?view=ocean|ships|types|figures|fx|ui|sounds|beats` shows everything at
 fixed seeds. Agents look at it with Claude in Chrome at 1920×1080; Jeppe eyeballs each milestone.
 F3 shows fps, frame ms, CPU ms, GPU ms, draw calls and triangles, and each PR reports them.
 GPU ms is the number to trust: fps is capped by the display and throttled when Chrome's window

@@ -36,3 +36,13 @@ export const PROPS = {
 
 /** @type {Readonly<Record<string, import('../../src/kit/part.js').Asset>>} */
 export const CAST = { ...SHIPS, ...PROPS };
+
+/**
+ * Type variants the type checklists describe but no chapter uses (caravel.md: sails.mixed and
+ * the caravela redonda). The ships sheet shows them; the coverage test counts them.
+ * @type {Readonly<Record<string, import('../../assets/ships/ship.js').ShipAsset>>}
+ */
+export const SAMPLES = {
+  'caravel-mixed': caravel({ deck: 16, beam: 5.5, masts: 3, rig: 'mixed', sails: ['square', 'square', 'lateen'] }),
+  'caravel-redonda': caravel({ deck: 18, beam: 6, rig: 'redonda' }),
+};

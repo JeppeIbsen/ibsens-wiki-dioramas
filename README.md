@@ -8,11 +8,14 @@ detail traces to a sourced checklist.
 (pinned revision 1390130458).
 
 **Live:** https://jeppeibsen.github.io/ibsens-wiki-dioramas/ (updates on every merge to main).
-Preview sheet: [sheet.html?view=ocean](https://jeppeibsen.github.io/ibsens-wiki-dioramas/sheet.html?view=ocean).
+Preview sheets: [ships](https://jeppeibsen.github.io/ibsens-wiki-dioramas/sheet.html?view=ships),
+[types](https://jeppeibsen.github.io/ibsens-wiki-dioramas/sheet.html?view=types),
+[ocean](https://jeppeibsen.github.io/ibsens-wiki-dioramas/sheet.html?view=ocean).
 
-Status: M1 (ocean, sky, camera): the page shows the open sea with a floating test box. Try
-`?setting=trade-night&shot=medium`. Next: M2, ships. See [docs/plan.md](docs/plan.md) and the
-milestone issues.
+Status: M2 (shape kit and ships): the page shows the fleet of the crossing under sail, the
+camera cycling through shots. Hold one with `?shot=medium&ship=pinta`, or change the light with
+`?setting=trade-night`. Next: M3, figures, birds and effects. See [docs/plan.md](docs/plan.md)
+and the milestone issues.
 
 ## Play (from M0 on)
 

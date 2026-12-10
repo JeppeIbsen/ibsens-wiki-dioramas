@@ -30,6 +30,7 @@ Scale: ships of 15-19 m are 90-110 px long in the medium shot → hull, masts, s
 ## Not stated
 
 - flags flown on the ships → none drawn; main gives only the flags carried ashore
+- flags carried ashore: size → 1.4 × 0.95 m on a 3.2 m staff; royal flag layout → quarterly, Castile (gold castle on red) in the first and fourth quarters, Aragon (red and gold stripes) in the second and third; captains' flags' field → white
 - Santa María's and Niña's rudders → stern rudder, as for Pinta
 - Santa María's beam, Niña's own beam → Santa María about 6 m; Niña 6 m (type article)
 - hull and sail colours → dark brown hull, off-white sails
