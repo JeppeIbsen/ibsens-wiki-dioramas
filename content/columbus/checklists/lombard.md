@@ -16,6 +16,7 @@ Scale: the gun is about 1.5-2 m long, so 9-12 px in the medium shot → one tube
 - mount → no source says how it was mounted. Draw a low wooden block at the rail.
 - position on Pinta's deck → starboard rail of her aft deck, where her captain stands (main: he fired it), drawn by choice
 - gun colour → dark iron
+- smoke and flash → a brief warm flash, then a pale cloud of about 4–7 m that billows out of the muzzle and drifts downwind for 6–11 s; dimmer at night
 
 ## Conflicts
 

@@ -65,3 +65,18 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   first second shows them mid-swing. Wait a few seconds before judging them.
 - M2: A wake seen from 3-6° above the sea is only 1-2 px tall. Judge wakes on the wide shot
   or a sheet cell, not in a close beam view.
+- M3: Screenshot zooms are downsampled, so 4-px marks vanish in them. To judge a few pixels,
+  scale the canvas in the page: `#board` (sheet) or `#stage` (main) gets `style.transform =
+  translate(...) scale(4)` and `style.imageRendering = 'pixelated'`, then take a screenshot.
+- M3: `read_console_messages` also lists exceptions from earlier pages in the tab. Check the
+  timestamp before chasing one.
+- M3: A quad built in a shader from a direction (dir, across) must keep its winding: across is dir
+  turned clockwise. Turned the other way it is mirrored, and FrontSide culls it without a word.
+  GLSL `smoothstep` with edge0 > edge1 is undefined; write `1.0 - smoothstep(a, b, x)`.
+- M3: Effects come and go, so time sheet cues to them and inspect state, not luck: a temporary
+  `globalThis.__fx = world` in the view, then in `javascript_tool` use top-level `await` (a bare
+  promise returns `{}`) to wait for the moment before taking the screenshot. Remove the hook.
+- M3: Sailors keep to their own deck (there are no ladders). A prop that a named person works
+  must stand on that person's deck, as the Pinta's lombard stands on Pinzón's aft deck.
+- M3: The first animation frame's timestamp can come before `performance.now()` at setup, so
+  the frame loop clamps t and dt at 0.

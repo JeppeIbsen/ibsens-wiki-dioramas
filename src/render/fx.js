@@ -89,6 +89,8 @@ void main() {
 `;
 
 const SHAPES = { soft: 0, disc: 1, stroke: 2 };
+/** Recipe colours, made once. */
+const COLOURS = new Map(Object.values(FX).map((r) => [r.colour, new THREE.Color(PALETTE[r.colour])]));
 const VIEWPORT = new THREE.Vector4();
 
 /**
@@ -207,7 +209,7 @@ export function lightFx(view, night) {
 function writeParticle(g, p) {
   const r = FX[p.kind];
   const look = particleLook(p, r);
-  const c = new THREE.Color(PALETTE[r.colour]);
+  const c = COLOURS.get(r.colour) ?? new THREE.Color();
   const i = g.instanceCount++;
   /** @param {string} name @param {number[]} values */
   const put = (name, values) => /** @type {THREE.InstancedBufferAttribute} */ (g.getAttribute(name)).array.set(values, i * values.length);
