@@ -48,7 +48,7 @@ its reading time (at most about 20 s), with at most one prompt (§6).
 | Camera | Perspective, one fixed camera per story (10 Dec 2026: several angles were never intended). Vast ocean, tiny figures. |
 | Story length | About twice the time it takes to read the story's text, at most about 20 s (10 Dec 2026). |
 | Rendering | 3D ocean and ships; camera-facing flat figures and birds; all built from code primitives. |
-| UI | Aged paper with period fonts (inspired by Warcraft 2 mission briefings). Since 10 Dec 2026: HTML and CSS over the canvas, because it is far cheaper to build; a WebGL paper pass only if Jeppe asks for it. |
+| UI | Aged paper with period fonts (inspired by Warcraft 2 mission briefings), drawn in the app (WebGL), not as web page elements (Jeppe, 10 Dec 2026). Kept cheap: paper and text are drawn with the 2D canvas into textures on a screen-space overlay. Only the source panel is HTML. |
 | Sound | Foley only, generated with Web Audio. No music for now. No MIDI, no audio files, no voices. |
 | Stack | No dependencies, no build. ES modules, three.js r187 vendored, `node --test`. |
 | Repo | Public `JeppeIbsen/ibsens-wiki-dioramas`. MIT for code, CC BY-SA 4.0 for `content/`. |
@@ -282,10 +282,11 @@ performance overlay. More (a source panel on Tab, a story list on Esc) only when
 - **Effects (built in M3):** instanced particles in three layers: blended (smoke, spray), added
   (flash), and over everything (ink marks: strokes of fixed pixel size with a paper-coloured
   halo, so a shout reads on a night sky). Smoke drifts with the wind and dims at night.
-- **Paper UI (from M4):** HTML and CSS over the canvas, styled as aged paper: the caption with the
-  story's text, and the prompt plate placed at the actor's projected screen position. Fonts: OFL
-  only, vendored once Jeppe picks one; a system serif until then. A WebGL paper pass (fibres,
-  stains, rough edges) only if Jeppe asks for it.
+- **Paper UI (from M4):** drawn in the app, in an orthographic overlay pass after the scene. The
+  caption (the story's text) and the prompt plate (at the actor's projected screen position) are
+  2D-canvas drawings (paper tint, a few stains, ink text) used as textures on quads. Fonts: OFL
+  only, vendored once Jeppe picks one; a system serif until then. A paper shader (fibres, rough
+  edges) only if Jeppe asks for it.
 
 ## 8. Audio: foley, generated live
 
@@ -336,7 +337,7 @@ about 10 s to read, so about 20 s on screen:
 - **Prompt:** tap Space, *Spot*, for the crew ("they saw"). The sailors at the rail point at the
   artefacts. Then the story ends; Enter replays it.
 - **Reuses** the fleet, crews, deck life (gather, point), the flock and the drifting artefacts.
-  **New:** the story data, a pure story clock, and the HTML caption and prompt plate.
+  **New:** the story data, a pure story clock, and the in-app caption and prompt plate.
 - **Not stated:** the camera, the timing, and how many birds and artefacts; the checklists record
   them.
 
