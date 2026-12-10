@@ -66,3 +66,24 @@ export function demoShotAt(t) {
   const index = Math.floor(t / SHOT_SECONDS) % DEMO_SHOTS.length;
   return { data: DEMO_SHOTS[index], since: t % SHOT_SECONDS };
 }
+
+/** The demo flock: a pass every so often, crossing the fleet's course at a slant (birds.md, Not stated). */
+export const FLOCK_PASS = { headingDeg: 250, speed: 15, every: 90, ahead: 60 };
+
+/**
+ * The flock's route for the pass under way at time t: its band's middle crosses just ahead of a
+ * ship's bow halfway through the pass. The ship is taken to hold the fleet's course and speed.
+ * @param {{ x: number, z: number }} ship where the ship is at time t
+ * @param {number} t
+ * @param {typeof FLOCK_PASS} [pass]
+ * @returns {import('./core/flock.js').Route}
+ */
+export function flockPassRoute(ship, t, pass = FLOCK_PASS) {
+  const start = Math.floor(t / pass.every) * pass.every;
+  const mid = start + pass.every / 2;
+  const course = vectorFromBearing(DEMO_COURSE.headingDeg);
+  const lead = DEMO_COURSE.speed * (mid - t) + pass.ahead;
+  const dir = vectorFromBearing(pass.headingDeg);
+  const back = pass.speed * (mid - start);
+  return { x: ship.x + course.x * lead - dir.x * back, z: ship.z + course.z * lead - dir.z * back, headingDeg: pass.headingDeg, speed: pass.speed, start };
+}

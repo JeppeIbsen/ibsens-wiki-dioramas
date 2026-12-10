@@ -1,16 +1,18 @@
 // @ts-check
 /**
  * Wiring only: build the modules and start the frame loop.
- * Until chapters exist (M6) the page shows the fleet of the crossing under sail (src/demo.js).
+ * Until chapters exist (M6) the page shows the fleet of the crossing under sail, crews at work and
+ * a flock passing over now and then (src/demo.js).
  * URL parameters pick a setting and hold one shot, e.g. ?setting=trade-night&shot=medium&ship=pinta.
  */
 import { SETTINGS } from '../assets/settings.js';
-import { FIGURES, SHIPS } from '../content/columbus/cast.js';
+import { BIRDS, FIGURES, SHIPS } from '../content/columbus/cast.js';
 import { SHOT_KINDS, computeShotPose, readShot } from './core/shot-pose.js';
-import { DEMO_COURSE, DEMO_FLEET, demoGoalHeading, demoShotAt, startCourse } from './demo.js';
+import { DEMO_COURSE, DEMO_FLEET, FLOCK_PASS, demoGoalHeading, demoShotAt, flockPassRoute, startCourse } from './demo.js';
 import { CLOTH_TIME } from './render/compile.js';
 import { boardCrew, drawCrew, stepCrew } from './render/crew.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
+import { drawFlockActor, releaseFlock } from './render/flock.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
 import { createShipActor, fadeRopes, sailShip } from './render/ships.js';
@@ -67,6 +69,8 @@ function startDiorama() {
   const env = createEnvironment(stage.scene);
   applySetting(env, SETTINGS[choice.setting]);
   const fleet = launchFleet(stage.scene);
+  const flock = releaseFlock(stage.scene, BIRDS.flock.settings, BIRDS, flockPassRoute(fleet[0].actor.course, 0), 1007);
+  let flockPass = 0;
   startFrameLoop(stage, overlay, (t, dt) => {
     CLOTH_TIME.value = t;
     const sea = { waves: env.ocean.waves, wind: env.wind, foam: env.foam };
@@ -82,6 +86,11 @@ function startDiorama() {
       fadeRopes(actor, stage.camera);
       drawCrew(crew, stage.camera);
     }
+    if (Math.floor(t / FLOCK_PASS.every) !== flockPass) {
+      flockPass = Math.floor(t / FLOCK_PASS.every);
+      flock.route = flockPassRoute(fleet[0].actor.course, t);
+    }
+    drawFlockActor(flock, t, stage.camera);
     updateEnvironment(env, stage.camera, readViewport(stage), t);
     renderStage(stage);
   });

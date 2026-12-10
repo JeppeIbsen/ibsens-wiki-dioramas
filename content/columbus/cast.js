@@ -4,6 +4,7 @@
  * each traceable to a checklist id (comments). Keys are the ids' first segment, so
  * fleet-1492's "pinta.beam" is CAST.pinta's beam setting.
  */
+import { bird, flock } from '../../assets/birds/bird.js';
 import { figure } from '../../assets/figures/figure.js';
 import { flag } from '../../assets/props/flag.js';
 import { lombard } from '../../assets/props/lombard.js';
@@ -60,8 +61,24 @@ export const FIGURES = {
   'pinzon': figure({ ship: 'pinta', role: 'captain', post: 'stern' }),
 };
 
+/**
+ * Birds (birds.md). Main hedges the species ("probably"), so the flock mixes the two candidates
+ * and no species is labelled. Cluster size, heights, spread, speed and wingbeat are Not stated.
+ */
+export const BIRDS = {
+  // birds.md: curlew.size, curlew.span, curlew.shape, curlew.colour
+  'curlew': bird({ size: 0.3, span: 0.7, shape: 'small curlew', colour: { back: 'curlew-back', belly: 'curlew-belly' } }),
+  // birds.md: plover.size, plover.span, plover.shape, plover.colour (winter plumage)
+  'plover': bird({ size: 0.26, span: 0.66, shape: 'small head and bill', colour: { back: 'plover-back', belly: 'plover-belly' } }),
+  // birds.md: flock.size ("immense flocks"), flock.kind (field birds), flock.hedge (both candidates)
+  'flock': flock({
+    size: 360, cluster: 12, kinds: ['curlew', 'plover'], heights: [20, 35], spread: { across: 320, along: 420 }, speed: 15, wingbeat: [4, 5.5],
+    notes: { kind: 'field', hedge: ['curlew', 'plover'] },
+  }),
+};
+
 /** @type {Readonly<Record<string, import('../../src/kit/part.js').Asset>>} */
-export const CAST = { ...SHIPS, ...PROPS, ...FIGURES };
+export const CAST = { ...SHIPS, ...PROPS, ...FIGURES, ...BIRDS };
 
 /**
  * Type variants the type checklists describe but no chapter uses (caravel.md: sails.mixed and
