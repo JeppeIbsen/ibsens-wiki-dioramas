@@ -28,6 +28,23 @@ import { applySkyLook, createSkyUniforms } from './sky-uniforms.js';
  * @property {{ x: number, z: number }} wind velocity in metres per second
  */
 
+/** Built wave sets per sea state, so switching settings every frame (the sheet) stays cheap. */
+/** @type {WeakMap<object, { waves: import('../core/waves.js').Wave[], ripples: import('../core/waves.js').Wave[] }>} */
+const builtSeas = new WeakMap();
+
+/**
+ * Builds (once) the waves and ripples of a sea state.
+ * @param {import('../../assets/sea-states.js').SeaState} sea
+ */
+export function buildSea(sea) {
+  let built = builtSeas.get(sea);
+  if (!built) {
+    built = { waves: buildWaveSet(sea.systems, sea.seed), ripples: buildWaveSet(sea.ripples, sea.seed + 1) };
+    builtSeas.set(sea, built);
+  }
+  return built;
+}
+
 /** Foam drifts at a small fraction of the wind speed; clouds aloft a bit faster than the wind. */
 const FOAM_DRIFT = 0.08;
 const CLOUD_DRIFT = 1.5;
@@ -75,8 +92,7 @@ export function applySetting(env, setting) {
   setOceanLook(env.ocean, setting.light.sea);
   const toward = vectorFromBearing(towardFrom(setting.sea.wind.fromDeg));
   env.wind = { x: toward.x * setting.sea.wind.speed, z: toward.z * setting.sea.wind.speed };
-  const waves = buildWaveSet(setting.sea.systems, setting.sea.seed);
-  const ripples = buildWaveSet(setting.sea.ripples, setting.sea.seed + 1);
+  const { waves, ripples } = buildSea(setting.sea);
   setOceanWaves(env.ocean, waves, ripples, setting.sea.foam, { x: env.wind.x * FOAM_DRIFT, z: env.wind.z * FOAM_DRIFT });
 }
 

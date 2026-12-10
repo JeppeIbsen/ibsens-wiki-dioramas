@@ -33,8 +33,8 @@ export const DAY = {
  */
 export const NIGHT = {
   name: 'night',
-  sky: { zenith: '#020409', horizon: '#0a1222', haze: '#0d1626', hazeHeight: 0.05, sunColour: '#000000', sunHalo: 0 },
+  sky: { zenith: '#020409', horizon: '#0e1729', haze: '#141e33', hazeHeight: 0.04, sunColour: '#000000', sunHalo: 0 },
   heavens: { clouds: 0, cloudLight: '#000000', cloudShade: '#000000', stars: 1 },
-  sea: { water: '#01050a', scatter: '#000000', foam: '#2e3844', glintStrength: 0, glintPower: 100, hazeDistance: 9000 },
+  sea: { water: '#010409', scatter: '#000000', foam: '#2e3844', glintStrength: 0, glintPower: 100, hazeDistance: 30000 },
   lights: { sun: 0, ambient: 0.5 },
 };

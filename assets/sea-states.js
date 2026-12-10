@@ -28,5 +28,22 @@ export const TRADE = {
   ],
   ripples: [{ fromDeg: 45, height: 0.05, wavelength: 5, count: 6, spreadDeg: 75, minFactor: 0.5, maxFactor: 2 }],
   seed: 1492,
-  foam: 0.2,
+  foam: 0.35,
+};
+
+/**
+ * Light air (Beaufort 1-2): a long, low swell with small ripples and no whitecaps. Not for the
+ * crossing (ocean-sky.md: weather.calm, the fleet was never becalmed), but reusable elsewhere.
+ * @type {SeaState}
+ */
+export const CALM = {
+  name: 'calm',
+  wind: { fromDeg: 45, speed: 2 },
+  systems: [
+    { fromDeg: 60, height: 0.5, wavelength: 120, count: 2, spreadDeg: 10, minFactor: 0.85, maxFactor: 1.2 },
+    { fromDeg: 45, height: 0.2, wavelength: 9, count: 5, spreadDeg: 50 },
+  ],
+  ripples: [{ fromDeg: 45, height: 0.02, wavelength: 3, count: 6, spreadDeg: 80, minFactor: 0.5, maxFactor: 2 }],
+  seed: 1493,
+  foam: 0,
 };

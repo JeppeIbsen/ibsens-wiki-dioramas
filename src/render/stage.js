@@ -51,12 +51,23 @@ export function resizeStage(stage) {
 }
 
 /**
- * Renders one frame. Render counts are reset here, so later passes add to the same frame.
+ * Renders the scene with the stage camera. Render counts add up until the frame loop resets them,
+ * so several passes or viewports count as one frame.
  * @param {Stage} stage
  */
 export function renderStage(stage) {
-  stage.renderer.info.reset();
   stage.renderer.render(stage.scene, stage.camera);
+}
+
+/**
+ * Fixes the drawing buffer at an exact size (the sheet uses 1920x1080 so pixel sizes are true).
+ * @param {Stage} stage
+ * @param {number} width
+ * @param {number} height
+ */
+export function fixStageSize(stage, width, height) {
+  stage.renderer.setPixelRatio(1);
+  stage.renderer.setSize(width, height, false);
 }
 
 /**

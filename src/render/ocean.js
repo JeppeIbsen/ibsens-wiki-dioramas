@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { DEG } from '../core/compass.js';
 import { horizonDistance } from '../core/earth.js';
-import { computeWavePhases } from '../core/waves.js';
+import { computeWavePhases, waveAmplitude } from '../core/waves.js';
 import { NOISE_GLSL } from './glsl/noise.glsl.js';
 import { SKY_GLSL } from './glsl/sky.glsl.js';
 import { MAX_RIPPLES, MAX_WAVES, WAVES_GLSL } from './glsl/waves.glsl.js';
@@ -75,6 +75,8 @@ uniform vec3 uScatterColour;
 uniform vec3 uFoamColour;
 uniform float uFoamAmount;
 uniform float uFoamHeight;
+uniform float uCrestHeight;
+uniform float uScatterAmount;
 uniform vec2 uFoamDrift;
 uniform float uGlintStrength;
 uniform float uGlintPower;
@@ -105,8 +107,9 @@ void main() {
   r.y = abs(r.y);
   float sunUp = smoothstep(-0.05, 0.08, uSunDir.y);
   float diffuse = 0.45 + 0.55 * max(dot(n, uSunDir), 0.0) * sunUp;
-  float crest = clamp(vHeight / max(uFoamHeight, 0.01), 0.0, 1.0);
-  vec3 body = uWaterColour * diffuse + uScatterColour * crest * crest * sunUp;
+  float crest = clamp(vHeight / max(uCrestHeight, 0.01), 0.0, 1.0);
+  float backlit = 0.4 + 0.6 * max(dot(-v, uSunDir), 0.0);
+  vec3 body = uWaterColour * diffuse + uScatterColour * pow(crest, 3.0) * backlit * uScatterAmount * sunUp;
   vec3 col = mix(body, skyColour(r), fresnel);
   float rough = 1.0 + footprint * 0.6;
   col += uSunColour * uGlintStrength / rough * pow(max(dot(r, uSunDir), 0.0), uGlintPower / rough) * sunUp;
@@ -137,6 +140,8 @@ function createOceanUniforms() {
     uFoamColour: { value: new THREE.Color() },
     uFoamAmount: { value: 0 },
     uFoamHeight: { value: 1 },
+    uCrestHeight: { value: 1 },
+    uScatterAmount: { value: 1 },
     uFoamDrift: { value: new THREE.Vector2() },
     uGlintStrength: { value: 1 },
     uGlintPower: { value: 400 },
@@ -193,7 +198,11 @@ export function setOceanWaves(ocean, waves, ripples, foamAmount, drift) {
   u.uWaveCount.value = packWaves(u.uWaves.value, waves, MAX_WAVES);
   u.uRippleCount.value = packWaves(u.uRipples.value, ripples, MAX_RIPPLES);
   u.uFoamAmount.value = foamAmount;
-  u.uFoamHeight.value = Math.max(0.1, waves.reduce((sum, w) => sum + w.steepness * w.wavelength / (2 * Math.PI), 0) * 0.6);
+  const crestHeight = waves.reduce((sum, w) => sum + waveAmplitude(w), 0);
+  const steepness = waves.reduce((sum, w) => sum + w.steepness, 0);
+  u.uCrestHeight.value = Math.max(0.05, crestHeight);
+  u.uFoamHeight.value = Math.max(0.1, crestHeight * 0.6);
+  u.uScatterAmount.value = Math.min(1, steepness * 4);
 }
 
 /**
