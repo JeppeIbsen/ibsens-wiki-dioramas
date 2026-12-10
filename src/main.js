@@ -4,12 +4,15 @@
  */
 import { DAY, NIGHT } from '../assets/skies.js';
 import { TRADE } from '../assets/sea-states.js';
+import { createFloatState, floatOnWaves } from './core/buoyancy.js';
 import { createFrameStats, formatFrameReport, recordFrame, summarizeFrames } from './core/frame-stats.js';
 import { computeShotPose, readShot } from './core/shot-pose.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
+import { applyFloatPose } from './render/floating.js';
 import { createPerfOverlay, showPerfReport, togglePerfOverlay } from './render/perf-overlay.js';
 import { applyShotPose } from './render/shots.js';
 import { createStage, readRenderCounts, readViewport, renderStage, resizeStage } from './render/stage.js';
+import { TEST_HULL, createTestBox } from './render/test-box.js';
 import { bindHotkeys } from './ui/hotkeys.js';
 
 /** How often the overlay text refreshes, so the numbers stay readable. */
@@ -68,10 +71,17 @@ function startDiorama() {
   new ResizeObserver(() => resizeStage(stage)).observe(stage.renderer.domElement);
   bindHotkeys(window, { F3: () => togglePerfOverlay(overlay) });
   const env = buildSea(stage);
-  const shot = readShot(['medium', 'origin', { bearingDeg: 130, drift: 1 }]);
-  const target = { x: 0, y: 0, z: 0, headingDeg: 270 };
+  const box = createTestBox();
+  stage.scene.add(box);
+  const place = { x: 0, z: 0, headingDeg: 270 };
+  const shot = readShot(['medium', 'test-box', { bearingDeg: 130, drift: 1 }]);
+  let float = createFloatState({ heave: 0, pitch: 0, roll: 0 });
+  let last = 0;
   startFrameLoop(stage, overlay, (t) => {
-    applyShotPose(stage.camera, computeShotPose(shot, target, t));
+    float = floatOnWaves(float, env.ocean.waves, TEST_HULL, place, t, Math.min(t - last, 0.1));
+    last = t;
+    applyFloatPose(box, place, float);
+    applyShotPose(stage.camera, computeShotPose(shot, { ...place, y: 0 }, t));
     updateEnvironment(env, stage.camera, readViewport(stage), t);
   });
 }

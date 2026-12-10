@@ -3,6 +3,7 @@
  * Sea and sky together: one shared set of sky uniforms, the sky pass and the ocean, set from a
  * light preset, a sea state and a time of day.
  */
+import * as THREE from 'three';
 import { towardFrom, vectorFromBearing } from '../core/compass.js';
 import { northStarDirection, sunDirection } from '../core/sun.js';
 import { buildWaveSet } from '../core/waves.js';
@@ -22,6 +23,8 @@ import { applySkyLook, createSkyUniforms } from './sky-uniforms.js';
  * @property {import('./sky-uniforms.js').SkyUniforms} skyUniforms
  * @property {import('./sky.js').Sky} sky
  * @property {import('./ocean.js').Ocean} ocean
+ * @property {THREE.DirectionalLight} sunLight
+ * @property {THREE.HemisphereLight} skyLight
  * @property {{ x: number, z: number }} wind velocity in metres per second
  */
 
@@ -38,8 +41,25 @@ export function createEnvironment(scene) {
   const skyUniforms = createSkyUniforms();
   const sky = createSky(skyUniforms);
   const ocean = createOcean(skyUniforms);
-  scene.add(sky.mesh, ocean.mesh);
-  return { skyUniforms, sky, ocean, wind: { x: 0, z: 0 } };
+  const sunLight = new THREE.DirectionalLight();
+  const skyLight = new THREE.HemisphereLight();
+  scene.add(sky.mesh, ocean.mesh, sunLight, sunLight.target, skyLight);
+  return { skyUniforms, sky, ocean, sunLight, skyLight, wind: { x: 0, z: 0 } };
+}
+
+/**
+ * Lights for lit objects: the sun (none below the horizon) and the sky above the sea.
+ * @param {Environment} env
+ * @param {import('../../assets/skies.js').LightPreset} light
+ * @param {{ x: number, y: number, z: number }} sun unit vector toward the sun
+ */
+function setLights(env, light, sun) {
+  env.sunLight.position.set(sun.x, sun.y, sun.z).multiplyScalar(1000);
+  env.sunLight.color.set(light.sky.sunColour);
+  env.sunLight.intensity = sun.y > 0 ? light.lights.sun : 0;
+  env.skyLight.color.set(light.sky.horizon);
+  env.skyLight.groundColor.set(light.sea.water);
+  env.skyLight.intensity = light.lights.ambient;
 }
 
 /**
@@ -48,7 +68,9 @@ export function createEnvironment(scene) {
  * @param {Setting} setting
  */
 export function applySetting(env, setting) {
-  applySkyLook(env.skyUniforms, setting.light.sky, sunDirection(setting.time));
+  const sun = sunDirection(setting.time);
+  applySkyLook(env.skyUniforms, setting.light.sky, sun);
+  setLights(env, setting.light, sun);
   setHeavens(env.sky, setting.light.heavens, northStarDirection(setting.time.latitudeDeg));
   setOceanLook(env.ocean, setting.light.sea);
   const toward = vectorFromBearing(towardFrom(setting.sea.wind.fromDeg));
