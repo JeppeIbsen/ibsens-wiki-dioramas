@@ -1,18 +1,22 @@
 // @ts-check
 /**
- * Sheet view "figures": the poses in a row on a plain platform, up close and at the true scale
- * of the medium and wide shots. The platform is an inspection stand, not a game object.
+ * Sheet view "figures". Top row: the poses in a row on a plain inspection stand, up close and at
+ * the true scale of the medium and wide shots. Second row: crews at work on deck in game shots,
+ * and the fleet in the wide shot (does the crew read as busy?). ?setting= picks the light.
  */
 import * as THREE from 'three';
 import { PALETTE } from '../../assets/palette.js';
 import { SETTINGS } from '../../assets/settings.js';
 import { CREW_GARMENTS, scaleRig } from '../../assets/figures/figure.js';
 import { HAND_PROPS, POSES } from '../../assets/figures/poses.js';
+import { FIGURES, SHIPS } from '../../content/columbus/cast.js';
 import { advanceMotion, createMotion, jointsNow } from '../core/figure-motion.js';
 import { solveFigure } from '../core/pose.js';
+import { DEMO_FLEET } from '../demo.js';
+import { boardCrew, drawCrew, stepCrew } from '../render/crew.js';
 import { applySetting, createEnvironment, updateEnvironment } from '../render/environment.js';
 import { createFigureView, drawFigures } from '../render/figures.js';
-import { inspectPose, layoutCells } from './common.js';
+import { inspectPose, launchShip, layoutCells, sailStraight, shipShotPose } from './common.js';
 import { readSheetSetting } from './ships-view.js';
 
 const LINEUP = ['idle', 'walk', 'haul', 'point', 'look', 'reach', 'clutch', 'gather', 'fire'];
@@ -21,15 +25,25 @@ const GAP = 2.2;
 const STAND_HEIGHT = 2.2;
 /** One-shot poses start again after this many seconds. */
 const REPLAY = 5;
+/** Single ships sail far from the stand and from the formation. */
+const SINGLE_Z = 6000;
+const FORMATION_Z = 12000;
 
-/** @typedef {{ label: string, bearingDeg: number, distance: number }} LineupCell */
+/**
+ * @typedef {{ label: string, lineup?: { bearingDeg: number, distance: number }, ship?: string, kind?: string, deg?: number }} FigureCell
+ * A cell shows the line-up, one ship (ship), or the formation (ship 'fleet').
+ */
 
-/** @type {LineupCell[]} */
+/** @type {FigureCell[]} */
 const CELLS = [
-  { label: 'poses · inspect 45 m · side', bearingDeg: 180, distance: 45 },
-  { label: 'poses · inspect 45 m · three-quarter', bearingDeg: 140, distance: 45 },
-  { label: 'poses · medium scale (340 m) · side', bearingDeg: 180, distance: 340 },
-  { label: 'poses · wide scale (850 m) · side', bearingDeg: 180, distance: 850 },
+  { label: 'poses · inspect 45 m · side', lineup: { bearingDeg: 180, distance: 45 } },
+  { label: 'poses · inspect 45 m · three-quarter', lineup: { bearingDeg: 140, distance: 45 } },
+  { label: 'poses · medium scale · side', lineup: { bearingDeg: 180, distance: 340 } },
+  { label: 'poses · wide scale · side', lineup: { bearingDeg: 180, distance: 850 } },
+  { label: 'Santa María · close · port beam', ship: 'santa-maria', kind: 'close', deg: 250 },
+  { label: 'Santa María · medium · port bow', ship: 'santa-maria', kind: 'medium', deg: 300 },
+  { label: 'Pinta · medium · port qtr', ship: 'pinta', kind: 'medium', deg: 220 },
+  { label: 'Santa María · wide · port beam', ship: 'santa-maria', kind: 'wide', deg: 250 },
 ];
 
 /**
@@ -55,6 +69,17 @@ function createLineup() {
 }
 
 /**
+ * Ships with crews: one of each for close looks, and the crossing's formation.
+ * @param {THREE.Scene} scene
+ */
+function launchCrewedShips(scene) {
+  const singles = ['santa-maria', 'pinta'].map((id, i) => launchShip(scene, id, SHIPS[id], { x: 0, z: SINGLE_Z + i * 4000 }));
+  const formation = DEMO_FLEET.map((slot) => launchShip(scene, slot.id, SHIPS[slot.id], { x: -slot.ahead, z: FORMATION_Z - slot.starboard }));
+  const crews = [...singles, ...formation].map((ship, i) => boardCrew(ship, FIGURES, 'crew', 1492 + i * 31));
+  return { singles, formation, crews };
+}
+
+/**
  * @param {import('../render/stage.js').Stage} stage
  * @returns {import('./common.js').SheetView}
  */
@@ -65,20 +90,28 @@ export function buildFiguresView(stage) {
   const view = createFigureView(LINEUP.length);
   stage.scene.add(view.group);
   const rig = scaleRig(1.7);
+  const { singles, formation, crews } = launchCrewedShips(stage.scene);
   let lineup = createLineup();
-  const cells = layoutCells(2, 2, (row, col) => ({ id: `cell-${row * 2 + col}`, label: `${CELLS[row * 2 + col].label} · ${LINEUP.join(', ')}`, framing: 'crop' }));
+  const cells = layoutCells(2, 4, (row, col) => ({ id: `cell-${row * 4 + col}`, label: CELLS[row * 4 + col].label, framing: 'crop' }));
   return {
     cells,
     update(t, dt) {
       lineup = lineup.map((f) => ({ ...f, motion: POSES[f.pose].loop || f.motion.clock < REPLAY ? advanceMotion(f.motion, POSES, dt).motion : createMotion(f.pose) }));
+      sailStraight([...singles, ...formation], { waves: env.ocean.waves, wind: env.wind, foam: env.foam }, t, dt);
+      for (const crew of crews) stepCrew(crew, dt);
     },
     prepare(cell, t, viewport) {
       const spec = CELLS[cells.indexOf(cell)] ?? CELLS[0];
-      inspectPose(stage.camera, { x: 0, y: STAND_HEIGHT + 0.9, z: 0 }, spec.bearingDeg, spec.distance);
+      if (spec.lineup) inspectPose(stage.camera, { x: 0, y: STAND_HEIGHT + 0.9, z: 0 }, spec.lineup.bearingDeg, spec.lineup.distance);
+      else {
+        const ship = spec.ship === 'fleet' ? formation[0] : singles.find((s) => s.id === spec.ship) ?? singles[0];
+        shipShotPose(stage.camera, ship, spec.kind ?? 'medium', spec.deg ?? 250, t);
+      }
       drawFigures(view, lineup.map((f) => ({
         shape: solveFigure(rig, jointsNow(f.motion, POSES)), at: f.at, facingDeg: 90,
         paints: { skin: 'skin-crew', garment: f.garment, hose: 'hose' }, held: HELD[f.pose] ? HAND_PROPS[HELD[f.pose]] : null,
       })), stage.camera);
+      for (const crew of crews) drawCrew(crew, stage.camera);
       updateEnvironment(env, stage.camera, viewport, t);
     },
   };

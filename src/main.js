@@ -5,10 +5,11 @@
  * URL parameters pick a setting and hold one shot, e.g. ?setting=trade-night&shot=medium&ship=pinta.
  */
 import { SETTINGS } from '../assets/settings.js';
-import { SHIPS } from '../content/columbus/cast.js';
+import { FIGURES, SHIPS } from '../content/columbus/cast.js';
 import { SHOT_KINDS, computeShotPose, readShot } from './core/shot-pose.js';
 import { DEMO_COURSE, DEMO_FLEET, demoGoalHeading, demoShotAt, startCourse } from './demo.js';
 import { CLOTH_TIME } from './render/compile.js';
+import { boardCrew, drawCrew, stepCrew } from './render/crew.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
 import { startFrameLoop } from './render/frame-loop.js';
 import { createPerfOverlay, togglePerfOverlay } from './render/perf-overlay.js';
@@ -48,10 +49,10 @@ function readViewChoice() {
  * @param {import('three').Scene} scene
  */
 function launchFleet(scene) {
-  return DEMO_FLEET.map((slot) => {
+  return DEMO_FLEET.map((slot, i) => {
     const actor = createShipActor(slot.id, SHIPS[slot.id], startCourse(slot));
     scene.add(actor.compiled.object, actor.wakeView.mesh);
-    return { actor, phase: slot.phase };
+    return { actor, phase: slot.phase, crew: boardCrew(actor, FIGURES, 'crew', 1492 + i * 101) };
   });
 }
 
@@ -69,12 +70,18 @@ function startDiorama() {
   startFrameLoop(stage, overlay, (t, dt) => {
     CLOTH_TIME.value = t;
     const sea = { waves: env.ocean.waves, wind: env.wind, foam: env.foam };
-    for (const { actor, phase } of fleet) sailShip(actor, sea, demoGoalHeading(t, phase), t, dt);
+    for (const { actor, phase, crew } of fleet) {
+      sailShip(actor, sea, demoGoalHeading(t, phase), t, dt);
+      stepCrew(crew, dt);
+    }
     const { data, since } = choice.shot ? { data: choice.shot, since: t } : demoShotAt(t);
     const target = fleet.find((s) => s.actor.id === data[1])?.actor ?? fleet[0].actor;
     const place = { x: target.course.x, y: 0, z: target.course.z, headingDeg: DEMO_COURSE.headingDeg };
     applyShotPose(stage.camera, computeShotPose(readShot(data), place, since));
-    for (const { actor } of fleet) fadeRopes(actor, stage.camera);
+    for (const { actor, crew } of fleet) {
+      fadeRopes(actor, stage.camera);
+      drawCrew(crew, stage.camera);
+    }
     updateEnvironment(env, stage.camera, readViewport(stage), t);
     renderStage(stage);
   });

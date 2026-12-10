@@ -9,7 +9,7 @@ import { part } from '../src/kit/part.js';
 import { CONTENT_DIR, readUtf8Strict } from './helpers/repo.js';
 
 /** Checklists whose things are built so far; later milestones add theirs. */
-const BUILT = ['carrack', 'caravel', 'fleet-1492', 'lombard'];
+const BUILT = ['carrack', 'caravel', 'fleet-1492', 'lombard', 'crew-1492'];
 
 /** Ids drawn by a later milestone. The test fails once one resolves, so the list stays honest. */
 const DEFERRED = { 'lombard.gun.fired': 'M3: smoke at the muzzle' };

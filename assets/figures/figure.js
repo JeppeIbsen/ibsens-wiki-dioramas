@@ -18,7 +18,7 @@ const BASE_RIG = {
 const BASE_HEIGHT = 1.76;
 
 /** crew-1492, Not stated: one muted garment colour per figure from a small earth-tone palette. */
-export const CREW_GARMENTS = ['garment-linen', 'garment-ochre', 'garment-russet', 'garment-grey', 'garment-brown'];
+export const CREW_GARMENTS = ['garment-linen', 'garment-ochre', 'garment-russet', 'garment-grey', 'garment-tan'];
 
 /**
  * @typedef {object} FigureSettings

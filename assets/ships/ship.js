@@ -32,6 +32,8 @@ import { buildBowsprit, buildMast, buildShrouds, buildStays } from './rig.js';
  * @property {import('../../src/kit/part.js').Part} root
  * @property {{ length: number, beam: number }} hull what buoyancy samples
  * @property {HullForm} form where decks and rails are, for mounting props
+ * @property {import('./castles.js').CastleSpec[]} castles raised decks, for people to stand on
+ * @property {MastSpec[]} masts bow first, for people to work at
  */
 
 /**
@@ -76,7 +78,7 @@ export function buildShip(spec) {
     buildBowsprit(form, spec.bowsprit),
     part('rigging', [0, 0, 0], [buildShrouds(form, spec.masts), buildStays(form, spec.masts, spec.bowsprit)]),
   ]);
-  return { type: spec.type, settings: spec.settings, root, hull: { length: form.length, beam: form.beam }, form };
+  return { type: spec.type, settings: spec.settings, root, hull: { length: form.length, beam: form.beam }, form, castles: spec.castles, masts: spec.masts };
 }
 
 /**
