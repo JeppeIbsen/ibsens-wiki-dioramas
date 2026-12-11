@@ -15,10 +15,11 @@ import { orderSailors, releaseSailors } from './core/deck-life.js';
 import { toShipFrame } from './core/sailing.js';
 import { computeShotPose, readShot } from './core/shot-pose.js';
 import {
-  advanceStory, cameraNow, captionNow, createStoryClock, cuesDue, pressStoryKey, releaseStoryKey, replayStory,
+  advanceStory, cameraNow, captionNow, createStoryClock, cuesDue, highlightRanges, pressStoryKey, releaseStoryKey, replayStory,
 } from './core/story.js';
 import { DEMO_COURSE, FLOCK_PASS, flockPassRoute, pointNear, startCourse } from './demo.js';
 import { CLOTH_TIME } from './render/compile.js';
+import { createArticlePanel, loadArticle, markArticle, updateArticlePanel } from './render/article-panel.js';
 import { boardCrew, drawCrew, headInWorld, stepCrew } from './render/crew.js';
 import { createDrifter, drift } from './render/drift.js';
 import { applySetting, createEnvironment, updateEnvironment } from './render/environment.js';
@@ -42,11 +43,13 @@ const HAND_HEIGHT = 1.4;
 const POINT_HOME_DEG = 10;
 /** The tag on the last card: the key that replays. */
 const REPLAY = { key: 'Enter', verb: 'Replay' };
+/** The article the panel shows, relative to the page (so it works on GitHub Pages too). */
+const ARTICLE_URL = 'content/columbus/source/main.txt';
 const PROMPT = /** @type {import('./core/story.js').StoryPrompt} */ (STORY.prompt);
 
 /** @typedef {import('./core/story.js').Cue} Cue */
 /** @typedef {import('./core/story.js').StoryClock} StoryClock */
-/** @typedef {{ clock: StoryClock, ui: import('./render/paper-ui.js').PaperUi }} Play */
+/** @typedef {{ clock: StoryClock, ui: import('./render/paper-ui.js').PaperUi, panel: import('./render/article-panel.js').ArticlePanel }} Play */
 /** @typedef {{ x: number, z: number, pose: string, faceDeg: number, aimDeg?: number }} Spot */
 
 /**
@@ -431,7 +434,7 @@ function cardNow(clock) {
 }
 
 /**
- * Lays out and draws the caption card and the plate for this frame.
+ * Lays out and draws the caption card, the plate and the article panel for this frame.
  * @param {import('./render/stage.js').Stage} stage
  * @param {World} w
  * @param {Play} play
@@ -443,6 +446,8 @@ function drawStoryUi(stage, w, play, dt) {
   const { clock } = play;
   const view = { ...cardNow(clock), plateAt: plateAnchor(stage, w, size), progress: clock.progress, waiting: clock.phase === 'prompt' };
   updatePaperUi(play.ui, size, view, dt);
+  markArticle(play.panel, `${play.ui.shown.card}:${play.ui.shown.words}`, (article) => highlightRanges(article, clock));
+  updateArticlePanel(play.panel, size, dt);
 }
 
 /**
@@ -502,6 +507,16 @@ function playFrame(stage, w, play, t, dt) {
   renderPaperUi(stage.renderer, play.ui);
 }
 
+/**
+ * Adds the article panel to the overlay and loads the excerpt: from the intro's sentence through the last part's.
+ * @param {Play} play
+ */
+function showArticle(play) {
+  play.ui.scene.add(play.panel.group);
+  const last = STORY.parts.filter((p) => p.text.length > 0).at(-1)?.text ?? STORY.intro.text;
+  loadArticle(play.panel, ARTICLE_URL, STORY.intro.text, last).catch((error) => console.error(error));
+}
+
 /** Builds everything and plays the story. */
 function startDiorama() {
   const stage = createStage(findCanvas());
@@ -511,7 +526,8 @@ function startDiorama() {
   const world = buildWorld(stage.scene);
   idleAtRails(world);
   /** @type {Play} */
-  const play = { clock: createStoryClock(STORY), ui: createPaperUi({ cards: storyCards(), prompt: PROMPT }) };
+  const play = { clock: createStoryClock(STORY), ui: createPaperUi({ cards: storyCards(), prompt: PROMPT }), panel: createArticlePanel() };
+  showArticle(play);
   const keys = { F3: () => togglePerfOverlay(overlay), [PROMPT.key]: () => takeKey(world, play), Enter: () => replay(world, play) };
   bindHotkeys(window, keys);
   window.addEventListener('keyup', (event) => event.code === PROMPT.key && dropKey(play));

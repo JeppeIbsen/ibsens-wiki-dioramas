@@ -8,8 +8,10 @@
 import * as THREE from 'three';
 import { createRandom, randomBetween } from '../core/rng.js';
 
-const SERIF = 'Georgia, "Times New Roman", serif';
-const INK = '#2b2118';
+/** The paper's typeface: a system serif. */
+export const SERIF = 'Georgia, "Times New Roman", serif';
+/** Ink colour. */
+export const INK = '#2b2118';
 const PAPER = '#efe4c8';
 const STAIN = '150, 110, 60';
 const KEY_FONT = `13px ${SERIF}`;
@@ -65,7 +67,7 @@ const TIMING = { fade: 0.4, gone: 0.8, wobble: 0.35 };
  * @param {number} height
  * @returns {Sheet}
  */
-function createSheet(width, height) {
+export function createSheet(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * DENSITY);
   canvas.height = Math.ceil(height * DENSITY);
@@ -95,7 +97,7 @@ function createProbe() {
  * @param {number} height
  * @param {number} seed
  */
-function drawPaper(ctx, width, height, seed) {
+export function drawPaper(ctx, width, height, seed) {
   const random = createRandom(seed);
   ctx.clearRect(0, 0, width, height);
   ctx.save();
