@@ -2,7 +2,9 @@
 
 This is the canonical plan, written by Opus on 9 Dec 2026 after a grilling session with Jeppe.
 If the plan turns out wrong, change this file in the same PR and say why.
-Rewritten forward on 10 Dec 2026 after the M3 token audit: stories, one fixed camera, token rules (§12).
+Rewritten forward on 10 Dec 2026 after the M3 token audit: stories, token rules (§12). Revised on
+11 Dec 2026 after Jeppe's review of M4: camera cuts between his favourite views, about 4× the
+reading time, an intro card, a hold prompt and the article panel (§6, §7, §9.1).
 Agents: read `CLAUDE.md`, then your milestone issue, then only the sections it links.
 
 ## 1. What it is
@@ -13,8 +15,10 @@ interactive scenes. The first article is **Voyages of Christopher Columbus**, pi
 and mouse. All text on screen is the article's own words. Later articles, and secondary articles
 for visual detail, plug in as content.
 
-Each story is one short passage of the article. It plays under one fixed camera for about twice
-its reading time (at most about 20 s), with at most one prompt (§6).
+Each story is one short passage of the article, played like reading the article while the
+imagination runs. An intro card of context waits for Space; then the story cuts between Jeppe's
+favourite views (high wide, low chase, low side; §7) at story moments, no other angles, for about
+4× its reading time, with at most one prompt (§6). The article runs in a panel on the left.
 
 ## 2. Principles
 
@@ -45,10 +49,10 @@ its reading time (at most about 20 s), with at most one prompt (§6).
 | Strictness | Pinned revisions. Quotes are tested word for word. Precedence: main article, then the thing's own article, then its type article, then the value stated most often. Checklists never contradict main. The builder settles conflicts and gaps (§14) and lists them in the PR. |
 | Violence | Animation only, tiny gore allowed, no prompt. |
 | Interaction | RDR2-style prompts in the world, next to the actor. No timer, no failure, no score. History is fixed; how well you press only changes the reaction's flavour. |
-| Camera | Perspective, one fixed camera per story (10 Dec 2026: several angles were never intended). Vast ocean, tiny figures. |
-| Story length | About twice the time it takes to read the story's text, at most about 20 s (10 Dec 2026). |
+| Camera | Perspective. Cuts between Jeppe's favourite views (high wide, low chase, low side; §7) at story moments, no other angles (11 Dec 2026; replaces one fixed camera). Vast ocean, tiny figures. |
+| Story length | About 4× the time it takes to read the story's text (Jeppe, 11 Dec 2026: half the old speed), plus the intro and the prompt. |
 | Rendering | 3D ocean and ships; camera-facing flat figures and birds; all built from code primitives. |
-| UI | Aged paper with period fonts (inspired by Warcraft 2 mission briefings), drawn in the app (WebGL), not as web page elements (Jeppe, 10 Dec 2026). Kept cheap: paper and text are drawn with the 2D canvas into textures on a screen-space overlay. Only the source panel is HTML. |
+| UI | Aged paper with period fonts (inspired by Warcraft 2 mission briefings), drawn in the app (WebGL), not as web page elements (Jeppe, 10 Dec 2026). Kept cheap: paper and text are drawn with the 2D canvas into textures on a screen-space overlay. The article panel on the left is drawn the same way. Only the source panel is HTML. |
 | Sound | Foley only, generated with Web Audio. No music for now. No MIDI, no audio files, no voices. |
 | Stack | No dependencies, no build. ES modules, three.js r187 vendored, `node --test`. |
 | Repo | Public `JeppeIbsen/ibsens-wiki-dioramas`. MIT for code, CC BY-SA 4.0 for `content/`. |
@@ -61,7 +65,8 @@ Status after M4 (11 Dec 2026): built are the kit, the assets, `sheet.html`, and 
 ocean, sky, shots, ships, figures, deck life, birds, artefacts, the light and effects. M4 added the
 story data (`content/columbus/stories/`), a pure story clock (`core/story.js`, which also holds the
 prompt and cue timing), the in-app paper UI overlay (`render/paper-ui.js`: caption and prompt
-plate), and the main page playing the story under its one fixed camera. Not built yet:
+plate), and the main page playing the story. After Jeppe's review the story is being revised
+(R1–R4 in #5: views, intro card, hold prompt, article panel). Not built yet:
 `timeline`, `actions`, `text-layout`, `schema`, the text views, `audio/`, `ui/input`, `sounds/`
 and `theme.js`. They are written only when a story needs them, and may end up simpler than listed
 here. `docs/api.md` (generated) lists what exists.
@@ -212,17 +217,26 @@ returns at most a 250-word report. These passes cost 40–65k Sonnet tokens each
 
 A **story** is one short passage of the article, played as one scene:
 
-- **Text:** verbatim, cut only with "…", under its date and section, as a caption revealed line
-  by line.
-- **Length:** about twice its reading time (4 words a second), at most about 20 s, plus however
-  long the player takes at the prompt.
-- **Camera:** one fixed camera chosen by the builder; day unless the text says night.
+- **Text:** verbatim, cut only with "…", under its date and section, as a caption revealed word
+  by word, part by part. The **article panel** on the left, in the app, shows the article around
+  the story (section headings and paragraphs), with the words being read highlighted in sync with
+  the caption; words cut with "…" show but are not highlighted; it scrolls to keep the highlight
+  in view.
+- **Intro:** a card of context from the article (a jump up the article is fine), under its own
+  date and section, at the high wide view. It waits for Space ("Space – Begin").
+- **Parts:** the text split into fragments at story moments; each has its views and cues, and
+  lasts about 4× its reading time (4 words a second), plus however long the player takes at the
+  prompt.
+- **Camera:** cuts between Jeppe's favourite views (high wide, low chase, low side; §7) at story
+  moments, no other angles; day unless the text says night.
 - **Prompt:** at most one: the main verb of the text, for the person or people the text names.
-  Tap (one key) is the only kind until a story needs another; then add only that kind.
-- **Phases:** intro (the world plays, the caption reveals) → prompt (waits; no timer) → payoff →
+  Kinds: tap (one key) and hold (progress rises while the key is held and sinks slowly when it is
+  released; done at 1). Add another kind only when a story needs it.
+- **Phases:** intro (waits for Space) → parts → prompt (waits; no timer) → the remaining parts →
   end. Enter replays the story.
 
-The prompt plate floats beside the actor: the key, the verb, and a ring that fills.
+The prompt plate floats beside the actor: the key, the verb, and a ring that fills (with a hold's
+progress).
 
 ### 6.1 Reactivity rules (Valve)
 
@@ -241,7 +255,13 @@ performance overlay. More (a source panel on Tab, a story list on Esc) only when
 ## 7. Rendering
 
 - **Units:** metres, so sourced sizes drop straight in.
-- **Camera:** perspective, one fixed camera per story, set as data, e.g. `['medium', 'santa-maria']`.
+- **Camera:** perspective. Stories cut between Jeppe's three favourite views, named as data
+  (`highWide`, `lowChase`, `lowSide`; screenshots `C:/Users/Jeppe/Desktop/great-camera-angle*.png`):
+  - **high wide:** high up, three ships small near mid-frame, horizon about 42% from the top, vast sea;
+  - **low chase:** low, behind and a little to the side of the fleet in line; the near ship about a
+    quarter of the frame tall, its wake prominent; horizon about 47%;
+  - **low side:** near the water, the ship broadside at medium-close range, about 20% of the frame
+    wide, the crew visible; horizon about 47%.
   Shot sizes (vertical FOV 30°, 1080p), tuned in M1:
 
   | Shot | Distance | Sailor | Ship (19 m) |
@@ -322,33 +342,47 @@ export const footstepDeck = sound({
 Stories follow the article's order. Only the next story is planned in detail; the others are one
 line each until they are next.
 
-### 9.1 Story 1: "Signs of land" (M4)
+### 9.1 Story 1: "Signs of land" (M4, revised 11 Dec 2026)
 
-Section "First landing in the Americas", date header "7–11 October 1492". The text has 39 words,
-about 10 s to read, so about 20 s on screen:
+It plays like reading the article while the imagination runs. Data:
+`content/columbus/stories/signs-of-land.js`; clock: `core/story.js`.
 
-> …on 7 October 1492, the crew spotted "[i]mmense flocks of birds" … On 10 October, Columbus
-> quelled a mutiny … On the next day, they saw several artefacts floating up the sea, which
-> caused them to believe that land was nearby.
+- **Intro** (high wide; waits for Space): three small ships alone in an empty sea, no birds, the
+  crews idle at the rails, looking out. Card under "6 September 1492", section "First voyage
+  (1492–1493)":
 
-- **Camera:** one fixed medium shot of the Santa María by day, from her side, with the Pinta and
-  the Niña further off.
-- **What happens:** the crew works and a flock of birds passes over (about 0–7 s). For the mutiny,
-  a few sailors leave their posts and gather amidships, then go back (about 7–12 s); no method is
-  shown. Dark artefacts float past the bow (about 12–20 s).
-- **Prompt:** tap Space, *Spot*, for the crew ("they saw"). The sailors at the rail point at the
-  artefacts. Then the story ends; Enter replays it.
+  > …on 6 September the ships departed San Sebastián de La Gomera for what turned out to be a
+  > five-week-long westward voyage across the Atlantic.
+
+  Tag: "Space – Begin".
+- **Story**, under "7–11 October 1492", section "First landing in the Americas": 47 words, about
+  12 s to read, so about 47 s on screen plus the mutiny. Each part lasts 4× its own reading time.
+  1. **Birds** (about 19 s): cut to the low chase view behind the fleet. "After 29 days out of
+     sight of land, on 7 October 1492, the crew spotted "[i]mmense flocks of birds" …". The birds
+     appear only now; cut to the low side view with them overhead.
+  2. **Mutiny** (about 7 s plus the hold): the low side view of the Santa María. "On 10 October,
+     Columbus quelled a mutiny …". Work stops; sailors leave their posts, gather amidships and
+     point back east. Prompt: hold Space, *Quell the mutiny*, beside Columbus. While it is held
+     the sailors return to their posts one by one; on release progress sinks slowly and they
+     drift back out. No method is shown. When all are back, the story goes on.
+  3. **Artefacts** (about 21 s): the low chase view. "On the next day, they saw several artefacts
+     floating up the sea, which caused them to believe that land was nearby." The dark objects
+     float right past the camera in the foreground, large, and the sailors at the rail point at
+     them.
+  4. **End** (high wide): the fleet sails on west. Enter replays.
+- **Article panel:** the article from the departure sentence through the "First landing in the
+  Americas" paragraph, with its headings; the highlight follows the caption (§6).
 - **Reuses** the fleet, crews, deck life (gather, point), the flock and the drifting artefacts.
-  **New:** the story data, a pure story clock, and the in-app caption and prompt plate.
-- **Not stated:** the camera, the timing, and how many birds and artefacts; the checklists record
-  them.
+  **New in the revision:** the three views, the intro card, the hold prompt and the article panel.
+- **Not stated:** the timing, the cuts, and how many sailors, birds and artefacts; the checklists
+  record them.
 
 ### 9.2 Later stories
 
 - **Story 2, "Land!" (M6):** the light at night ("like a little wax candle rising and falling"),
   Triana's shout, and Pinzón firing the lombard. Most of its visuals were built in M3.
 - **Then, in article order:** the landing on 12 October, then Departure, the Antilles and the
-  return, one story per passage, each at most about 20 s. Voyages 2–4, Background and Legacy come
+  return, one story per passage, each about 4× its reading time. Voyages 2–4, Background and Legacy come
   later.
 
 ## 10. Testing and verification
@@ -363,7 +397,7 @@ about 10 s to read, so about 20 s on screen:
 - **schema:** stories reference existing actors, shots, sounds and prompt kinds.
 - **unit tests** for `core/` and `kit/`: waves, buoyancy, prompt-logic, timeline, text layout, primitives.
 
-Visual checks are numbers, not screenshots: node tests on what the fixed camera sees (an actor's
+Visual checks are numbers, not screenshots: node tests on what each view sees (an actor's
 size in pixels, whether it is inside the frame and not hidden). Screenshots multiplied the token
 use in M3, so in this project an agent takes one only after asking Jeppe and saying why.
 `sheet.html?view=ocean|ships|types|figures|fx` stays for Jeppe and for debugging; new sheet views
@@ -390,10 +424,10 @@ Few tokens is a primary goal. M3 cost 7.6M input-token equivalents (M2: 4.6M) an
 
 **Scope**
 - A milestone is one story, or one small thing a story needs: at most about four steps.
-- Build only what the story shows at its fixed camera. The issue states each new visual's size in
+- Build only what the story shows at its views. The issue states each new visual's size in
   pixels at that camera; under about 15 px, use the cheapest form that reads (no rigs, no extra
   poses).
-- No extras: no extra cameras, night, demo cycles, sheet views or variants unless the story's text
+- No extras: no views beyond Jeppe's three, no night, demo cycles, sheet views or variants unless the story's text
   or Jeppe asks for them.
 - The main page plays the latest story, and nothing else.
 
@@ -435,7 +469,7 @@ Each milestone is a GitHub issue. Only the next one is detailed.
 | M1 (#2) | Ocean, sky, camera | done | 3.1 |
 | M2 (#3) | Shape kit and ships | done | 4.6 |
 | M3 (#4) | Figures, birds, effects | done | 7.6 |
-| M4 (#5) | Story 1, "Signs of land" (§9.1) | done | |
+| M4 (#5) | Story 1, "Signs of land" (§9.1) | revising (R1–R4) | |
 | M5 (#6) | Sound for "Signs of land": sea and wind bed, bird calls, mute | after M4 | |
 | M6 (#7) | Story 2, "Land!" (§9.2) | later | |
 | M7 (#8) | Sonnet trial: one story, content only, tokens compared with M6 | later | |

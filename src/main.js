@@ -1,19 +1,21 @@
 // @ts-check
 /**
- * Wiring only: build the world and play the story "Signs of land" (plan §9.1) under its one fixed
- * camera. The story clock (core/story.js) says which cues are due; this file hands each to the
+ * Wiring only: build the world and play the story "Signs of land" (plan §9.1), cutting between its
+ * named views (provisional until R2). The story clock (core/story.js) says which cues are due; this file hands each to the
  * existing systems (the flock, deck life, the drifting artefacts) and draws the paper UI.
- * Space takes the prompt, Enter replays, F3 shows the performance overlay.
+ * Space begins and holds the prompt, Enter replays, F3 shows the performance overlay.
  */
 import { SETTINGS } from '../assets/settings.js';
 import { standHeight } from '../assets/ships/deck-plan.js';
 import { zAt } from '../assets/ships/hull-form.js';
 import { BIRDS, FIGURES, SEA_PROPS, SHIPS } from '../content/columbus/cast.js';
-import { DRIFT_SPOTS, STORY } from '../content/columbus/stories/signs-of-land.js';
+import { CAMERAS, DRIFT_SPOTS, STORY } from '../content/columbus/stories/signs-of-land.js';
 import { orderSailors, releaseSailors } from './core/deck-life.js';
 import { toShipFrame } from './core/sailing.js';
 import { computeShotPose, readShot } from './core/shot-pose.js';
-import { advanceStory, captionShown, createStoryClock, cuesDue, pressStoryKey, replayStory } from './core/story.js';
+import {
+  advanceStory, cameraNow, createStoryClock, cuesDue, pressStoryKey, releaseStoryKey, replayStory, revealedCount, storyText,
+} from './core/story.js';
 import { DEMO_COURSE, FLOCK_PASS, flockPassRoute, pointNear, startCourse } from './demo.js';
 import { CLOTH_TIME } from './render/compile.js';
 import { boardCrew, drawCrew, headInWorld, stepCrew } from './render/crew.js';
@@ -213,6 +215,10 @@ function runCue(w, cue, t) {
   } else if (cue.do === 'gather') gatherGroup(w, cue);
   else if (cue.do === 'release') releaseGroup(w, cue.group);
   else if (cue.do === 'drift') driftArtefacts(w, cue);
+  else if (cue.do === 'point') {
+    chooseSpotters(w, cue);
+    pointAtArtefacts(w, cue);
+  }
 }
 
 /**
@@ -292,15 +298,17 @@ function stepWorld(w, t, dt, hold) {
 }
 
 /**
- * Poses the story's fixed camera and hands everything camera-facing to the GPU.
+ * Poses the camera at a named view and hands everything camera-facing to the GPU.
  * @param {import('./render/stage.js').Stage} stage
  * @param {World} w
  * @param {number} t
+ * @param {string} view a key of CAMERAS
  */
-function drawWorld(stage, w, t) {
-  const target = shipById(w, STORY.shot[1]).actor;
+function drawWorld(stage, w, t, view) {
+  const shot = readShot(CAMERAS[view]);
+  const target = shipById(w, shot.target).actor;
   const place = { x: target.course.x, y: 0, z: target.course.z, headingDeg: DEMO_COURSE.headingDeg };
-  applyShotPose(stage.camera, computeShotPose(readShot(STORY.shot), place, t));
+  applyShotPose(stage.camera, computeShotPose(shot, place, t));
   for (const { actor, crew } of w.fleet) {
     fadeRopes(actor, stage.camera);
     drawCrew(crew, stage.camera);
@@ -310,15 +318,14 @@ function drawWorld(stage, w, t) {
 }
 
 /**
- * Where the prompted sailor's head shows on screen, or null before the sailors are chosen.
+ * Where the prompt's actor's head shows on screen, or null if they are not aboard.
  * @param {import('./render/stage.js').Stage} stage
  * @param {World} w
  * @param {{ width: number, height: number }} size
  */
 function plateAnchor(stage, w, size) {
-  const group = w.groups.get(PROMPT.actor.group);
-  const id = group?.ids[PROMPT.actor.index];
-  const head = group && id ? headInWorld(group.ship.crew, group.ship.actor, id) : null;
+  const ship = shipById(w, PROMPT.actor.ship);
+  const head = headInWorld(ship.crew, ship.actor, PROMPT.actor.id);
   return head ? screenPoint(stage.camera, head, size) : null;
 }
 
@@ -332,19 +339,17 @@ function plateAnchor(stage, w, size) {
 function drawStoryUi(stage, w, play, dt) {
   const canvas = stage.renderer.domElement;
   const size = { width: canvas.clientWidth, height: canvas.clientHeight };
-  const shown = captionShown(play.clock, play.ui.caption.lines.length);
+  const shown = play.clock.phase === 'intro' ? 0 : revealedCount(play.ui.caption.lines.length, play.clock.t, play.clock.length);
   updatePaperUi(play.ui, size, shown, plateAnchor(stage, w, size), play.clock.phase === 'prompt', dt);
 }
 
 /**
- * Takes the prompt's key: on a true press the payoff starts at once and the plate presses in.
- * @param {World} w
+ * Takes the key down: begins the story from the intro, or holds the prompt and presses the plate in.
  * @param {Play} play
  */
-function takeKey(w, play) {
-  if (!pressStoryKey(play.clock)) return;
-  pointAtArtefacts(w, PROMPT.payoff);
-  pressPlate(play.ui);
+function takeKey(play) {
+  const waiting = play.clock.phase === 'prompt';
+  if (pressStoryKey(play.clock) && waiting) pressPlate(play.ui);
 }
 
 /**
@@ -371,12 +376,14 @@ function replay(w, play) {
  */
 function playFrame(stage, w, play, t, dt) {
   CLOTH_TIME.value = t;
+  const before = play.clock.phase;
   const span = advanceStory(play.clock, dt);
-  for (const cue of cuesDue(STORY.cues, span.from, span.to)) runCue(w, cue, t);
+  for (const cue of cuesDue(play.clock.cues, span.from, span.to)) runCue(w, cue, t);
+  // Provisional until R2 drives the return by progress: all mutineers go back once the hold is done.
+  if (before === 'prompt' && play.clock.phase === 'play' && PROMPT.drives) releaseGroup(w, PROMPT.drives.group);
   const waiting = play.clock.phase === 'prompt';
-  if (waiting && !w.groups.has(PROMPT.payoff.group)) chooseSpotters(w, PROMPT.payoff);
   stepWorld(w, t, dt, waiting);
-  drawWorld(stage, w, t);
+  drawWorld(stage, w, t, cameraNow(play.clock));
   drawStoryUi(stage, w, play, dt);
   renderStage(stage);
   renderPaperUi(stage.renderer, play.ui);
@@ -390,9 +397,10 @@ function startDiorama() {
   new ResizeObserver(() => resizeStage(stage)).observe(stage.renderer.domElement);
   const world = buildWorld(stage.scene);
   /** @type {Play} */
-  const play = { clock: createStoryClock(STORY), ui: createPaperUi(STORY) };
-  const keys = { F3: () => togglePerfOverlay(overlay), [PROMPT.key]: () => takeKey(world, play), Enter: () => replay(world, play) };
+  const play = { clock: createStoryClock(STORY), ui: createPaperUi({ text: storyText(STORY), date: STORY.date, section: STORY.section, prompt: PROMPT }) };
+  const keys = { F3: () => togglePerfOverlay(overlay), [PROMPT.key]: () => takeKey(play), Enter: () => replay(world, play) };
   bindHotkeys(window, keys);
+  window.addEventListener('keyup', (event) => event.code === PROMPT.key && releaseStoryKey(play.clock));
   bindOtherKeys(window, keys, () => play.clock.phase === 'prompt' && wobblePlate(play.ui));
   startFrameLoop(stage, overlay, (t, dt) => playFrame(stage, world, play, t, dt));
 }

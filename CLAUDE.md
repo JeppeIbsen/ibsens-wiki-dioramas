@@ -40,9 +40,10 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 - Keep `ATTRIBUTION.md` and the in-app credits current (CC BY-SA 4.0 for `content/`).
 
 ## Token rules (plan §12)
-- Few tokens is a primary goal. A milestone is one story: build only what its one fixed camera
-  shows, for about twice the text's reading time (at most about 20 s). No extra cameras, night,
-  demo cycles, sheet views or variants unless the text or Jeppe asks.
+- Few tokens is a primary goal. A milestone is one story: build only what its cuts between
+  Jeppe's favourite views (high wide, low chase, low side; plan §7) show at story moments, no
+  other angles, for about 4× the text's reading time. No night, demo cycles, sheet views or
+  variants unless the text or Jeppe asks.
 - Each step runs as a subagent with a fresh context (this file, the issue, `docs/api.md`) and ends
   with a commit and a hand-off of at most 200 words.
 - Batch tool calls; write each file once. Load the Chrome tools at the start of a session or not at all.
