@@ -33,6 +33,7 @@ Scale: a bird is 1–3 px in the medium shot (a wingspan of about 0.7 m is about
 - Flight speed → about 15 m/s, faster than the ships, so the flock passes over and ahead
 - Wingbeat → 4 to 5.5 beats a second, each bird a little out of step
 - How many flocks → one band of about 30 clusters of a dozen (about 360 birds) spread over some 300 by 400 m
+- How many birds "Signs of land" shows → the one band above (about 360 birds), passing ahead of the Santa María's bow in the first 7 s; at the story camera a bird spans about 2–11 px.
 - How birds react to the lombard's report (plan §9.2 beat 6) → birds near the ship scatter outward and upward, beating faster, then settle back into the flock
 
 ## Conflicts

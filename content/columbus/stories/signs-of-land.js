@@ -41,3 +41,6 @@ export const STORY = {
     payoff: { do: 'point', group: 'spotters', ship: 'santa-maria', figure: 'crew', count: 3, post: 'rail', level: 'main', side: 'port', pose: 'point', toward: 'artefacts' },
   },
 };
+
+/** Where the artefacts come into view: metres ahead of the bow and out from its side (Not stated). */
+export const DRIFT_SPOTS = [{ ahead: 9, out: 5 }, { ahead: 13, out: 9 }, { ahead: 18, out: 6 }, { ahead: 22, out: 11 }];

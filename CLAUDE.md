@@ -97,3 +97,10 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   the frame loop clamps t and dt at 0.
 - M3 token audit: 7.6M input-token equivalents, mostly from one ever-growing context, screenshot
   tuning, and scope nobody asked for (camera angles, night, an 80 s demo cycle). Hence the token rules.
+- M4: Frame checks need no three.js: `core/shot-pose.js` `projectPoint` projects a world point
+  through a shot pose. Keep story placement data (like `DRIFT_SPOTS`) in the story file, not in
+  `main.js`, so node tests can read it (`tests/story-frame.test.js`).
+- M4: At the medium shot (340 m) a sailor is about 9 px tall, an artefact 4-9 px and a bird 2-11 px.
+  Small things need a closer shot or a story-driven prompt plate to be noticed.
+- M4: Hotkeys listen on `window`; a keydown dispatched on `document` bubbles there too, so
+  dispatching on both toggles F3 twice. Dispatch once, on `window`.

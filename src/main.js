@@ -9,7 +9,7 @@ import { SETTINGS } from '../assets/settings.js';
 import { standHeight } from '../assets/ships/deck-plan.js';
 import { zAt } from '../assets/ships/hull-form.js';
 import { BIRDS, FIGURES, SEA_PROPS, SHIPS } from '../content/columbus/cast.js';
-import { STORY } from '../content/columbus/stories/signs-of-land.js';
+import { DRIFT_SPOTS, STORY } from '../content/columbus/stories/signs-of-land.js';
 import { orderSailors, releaseSailors } from './core/deck-life.js';
 import { toShipFrame } from './core/sailing.js';
 import { computeShotPose, readShot } from './core/shot-pose.js';
@@ -30,8 +30,6 @@ import { bindHotkeys, bindOtherKeys } from './ui/hotkeys.js';
 
 /** Day, as the text says nothing of night; the trade wind of the crossing (Not stated). */
 const SETTING = 'trade-day';
-/** Where the artefacts come into view: metres ahead of the bow and out from its side (Not stated). */
-const DRIFT_SPOTS = [{ ahead: 9, out: 5 }, { ahead: 13, out: 9 }, { ahead: 18, out: 6 }, { ahead: 22, out: 11 }];
 /** Metres: the ring the mutineers gather in (Not stated), and a pointing hand above the deck. */
 const GATHER_RADIUS = 1.2;
 const HAND_HEIGHT = 1.4;

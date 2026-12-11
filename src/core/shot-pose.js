@@ -90,3 +90,24 @@ export function pixelsPerMetre(kindName, viewportHeight) {
   const kind = SHOT_KINDS[kindName];
   return viewportHeight / (2 * kind.distance * Math.tan((kind.fovDeg / 2) * DEG));
 }
+
+/**
+ * Where a world point shows from a shot pose: pixels from the viewport's top left, its depth along
+ * the view (negative: behind the camera), and the focal length in pixels (size = metres × focal / depth).
+ * @param {ShotPose} pose
+ * @param {{ x: number, y: number, z: number }} p
+ * @param {{ width: number, height: number }} size pixels
+ */
+export function projectPoint(pose, p, size) {
+  const sub = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  const dot = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const unit = (/** @type {typeof p} */ a) => { const n = Math.sqrt(dot(a, a)); return { x: a.x / n, y: a.y / n, z: a.z / n }; };
+  const cross = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  const forward = unit(sub(pose.lookAt, pose.position));
+  const right = unit(cross(forward, { x: 0, y: 1, z: 0 }));
+  const up = cross(right, forward);
+  const d = sub(p, pose.position);
+  const depth = dot(d, forward);
+  const focal = size.height / 2 / Math.tan((pose.fovDeg / 2) * DEG);
+  return { x: size.width / 2 + (focal * dot(d, right)) / depth, y: size.height / 2 - (focal * dot(d, up)) / depth, depth, focal };
+}

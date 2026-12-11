@@ -57,12 +57,14 @@ its reading time (at most about 20 s), with at most one prompt (§6).
 
 ## 4. Architecture
 
-Status after M3 (10 Dec 2026): built are the kit, the assets, `sheet.html`, and everything for the
-ocean, sky, shots, ships, figures, deck life, birds, artefacts, the light and effects. Not built
-yet: `prompt-logic`, `timeline`, `actions`, `text-layout`, `schema`, the paper and text views,
-`audio/`, `ui/input`, `sounds/`, `theme.js`, and `chapters/` (now `stories/`, §9). They are
-written only when a story needs them, and may end up simpler than listed here. From M4,
-`docs/api.md` (generated) lists what exists.
+Status after M4 (11 Dec 2026): built are the kit, the assets, `sheet.html`, and everything for the
+ocean, sky, shots, ships, figures, deck life, birds, artefacts, the light and effects. M4 added the
+story data (`content/columbus/stories/`), a pure story clock (`core/story.js`, which also holds the
+prompt and cue timing), the in-app paper UI overlay (`render/paper-ui.js`: caption and prompt
+plate), and the main page playing the story under its one fixed camera. Not built yet:
+`timeline`, `actions`, `text-layout`, `schema`, the text views, `audio/`, `ui/input`, `sounds/`
+and `theme.js`. They are written only when a story needs them, and may end up simpler than listed
+here. `docs/api.md` (generated) lists what exists.
 
 ```
 index.html              canvas, import map, HTML source panel
@@ -433,7 +435,7 @@ Each milestone is a GitHub issue. Only the next one is detailed.
 | M1 (#2) | Ocean, sky, camera | done | 3.1 |
 | M2 (#3) | Shape kit and ships | done | 4.6 |
 | M3 (#4) | Figures, birds, effects | done | 7.6 |
-| M4 (#5) | Story 1, "Signs of land" (§9.1) | next | |
+| M4 (#5) | Story 1, "Signs of land" (§9.1) | done | |
 | M5 (#6) | Sound for "Signs of land": sea and wind bed, bird calls, mute | after M4 | |
 | M6 (#7) | Story 2, "Land!" (§9.2) | later | |
 | M7 (#8) | Sonnet trial: one story, content only, tokens compared with M6 | later | |
