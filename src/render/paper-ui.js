@@ -1,9 +1,9 @@
 // @ts-check
 /**
- * The paper UI (plan §7): an orthographic overlay pass drawn after the scene. The caption and the
- * prompt plate are 2D-canvas drawings (paper tint, a few soft stains, ink text in a system serif)
- * used as textures on quads, laid out in CSS pixels with y up. A canvas is redrawn only when what
- * it shows changes.
+ * The paper UI (plan §7): an orthographic overlay pass drawn after the scene. The caption cards
+ * (the intro card and one per part) and the prompt plate are 2D-canvas drawings (paper tint, a few
+ * soft stains, ink text in a system serif) used as textures on quads, laid out in CSS pixels with
+ * y up. A card reveals its words one by one; a canvas is redrawn only when what it shows changes.
  */
 import * as THREE from 'three';
 import { createRandom, randomBetween } from '../core/rng.js';
@@ -12,14 +12,16 @@ const SERIF = 'Georgia, "Times New Roman", serif';
 const INK = '#2b2118';
 const PAPER = '#efe4c8';
 const STAIN = '150, 110, 60';
+const KEY_FONT = `13px ${SERIF}`;
+const VERB_FONT = `italic 600 18px ${SERIF}`;
 /** Canvas pixels per CSS pixel, so the ink stays sharp on dense screens. */
 const DENSITY = 2;
-/** Caption layout in CSS pixels: width, padding, header height, line height, text size, margin below. */
-const CAPTION = { width: 640, pad: 20, header: 24, line: 26, size: 19, margin: 24 };
-/** Plate size in CSS pixels, and its gap from the sailor's head. */
-const PLATE = { width: 150, height: 50, gap: 16 };
-/** Seconds: the ring fills, the plate fades after the press, a wrong key's wobble. */
-const TIMING = { fill: 0.2, fade: 0.4, gone: 0.8, wobble: 0.35 };
+/** Card layout in CSS pixels: width, padding, header height, line height, text size, tag row, margin below. */
+const CAPTION = { width: 640, pad: 20, header: 24, line: 26, size: 19, tag: 36, margin: 24 };
+/** Plate height in CSS pixels, its padding, and its gap from the sailor's head. */
+const PLATE = { height: 50, pad: 10, ring: 10, gap: 16 };
+/** Seconds: the plate fades once the hold is done, and a wrong key's wobble. */
+const TIMING = { fade: 0.4, gone: 0.8, wobble: 0.35 };
 
 /**
  * @typedef {object} Sheet a canvas drawn on a quad
@@ -32,11 +34,29 @@ const TIMING = { fill: 0.2, fade: 0.4, gone: 0.8, wobble: 0.35 };
  */
 
 /**
+ * A caption card: header, verbatim text, and an optional key tag (e.g. Space – Begin).
+ * @typedef {{ id: string, date: string, section: string, text: string, tag: { key: string, verb: string } | null }} Card
+ */
+
+/** @typedef {{ card: Card, sheet: Sheet, lines: string[][] }} CardSheet */
+
+/**
  * @typedef {object} PaperUi
  * @property {THREE.Scene} scene
  * @property {THREE.OrthographicCamera} camera
- * @property {{ sheet: Sheet, lines: string[], date: string, section: string }} caption
- * @property {{ sheet: Sheet, key: string, verb: string, pressed: boolean, pressAge: number, wobbleAge: number }} plate
+ * @property {Map<string, CardSheet>} cards by card id
+ * @property {{ card: string, words: number }} shown the card on screen and how many of its words show
+ * @property {{ sheet: Sheet, label: string, verb: string, held: boolean, doneAge: number, wobbleAge: number }} plate
+ */
+
+/**
+ * What one frame of the overlay shows.
+ * @typedef {object} PaperView
+ * @property {string} card id of the card on screen
+ * @property {number} shown words of it to show
+ * @property {{ x: number, y: number } | null} plateAt the prompted sailor's head on screen (CSS px, y up), or null
+ * @property {number} progress the hold's progress, 0-1
+ * @property {boolean} waiting whether the story waits for the key
  */
 
 /**
@@ -56,6 +76,16 @@ function createSheet(width, height) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   return { ctx, texture, mesh: new THREE.Mesh(new THREE.PlaneGeometry(width, height), material), width, height, drawn: '' };
+}
+
+/**
+ * A 2D context for measuring text.
+ * @returns {CanvasRenderingContext2D}
+ */
+function createProbe() {
+  const probe = document.createElement('canvas').getContext('2d');
+  if (!probe) throw new Error('No 2D canvas');
+  return probe;
 }
 
 /**
@@ -87,64 +117,134 @@ function drawPaper(ctx, width, height, seed) {
 }
 
 /**
- * Splits a text into lines no wider than maxWidth in the context's current font.
+ * Splits a text into lines of words, each line no wider than maxWidth in the context's current font.
  * @param {CanvasRenderingContext2D} ctx
  * @param {string} text
  * @param {number} maxWidth
  */
 function wrapWords(ctx, text, maxWidth) {
-  /** @type {string[]} */
+  /** @type {string[][]} */
   const lines = [];
-  let line = '';
-  for (const word of text.split(/\s+/)) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && ctx.measureText(next).width > maxWidth) {
+  /** @type {string[]} */
+  let line = [];
+  for (const word of text.split(/\s+/).filter((w) => w.length > 0)) {
+    if (line.length > 0 && ctx.measureText([...line, word].join(' ')).width > maxWidth) {
       lines.push(line);
-      line = word;
-    } else line = next;
+      line = [];
+    }
+    line.push(word);
   }
-  if (line) lines.push(line);
+  if (line.length > 0) lines.push(line);
   return lines;
 }
 
 /**
- * Builds the caption: wraps the story's text once and sizes the paper to hold every line.
- * @param {{ text: string, date: string, section: string }} story
+ * The width of a key tag: the key in a box, then the verb.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} label
+ * @param {string} verb
  */
-function createCaption(story) {
-  const probe = document.createElement('canvas').getContext('2d');
-  if (!probe) throw new Error('No 2D canvas');
-  probe.font = `${CAPTION.size}px ${SERIF}`;
-  const lines = wrapWords(probe, story.text, CAPTION.width - 2 * CAPTION.pad);
-  const height = 2 * CAPTION.pad + CAPTION.header + lines.length * CAPTION.line;
-  return { sheet: createSheet(CAPTION.width, height), lines, date: story.date, section: story.section };
+function measureKeyTag(ctx, label, verb) {
+  ctx.font = KEY_FONT;
+  const box = ctx.measureText(label).width + 16;
+  ctx.font = VERB_FONT;
+  return box + 8 + ctx.measureText(verb).width;
 }
 
 /**
- * Draws the caption with its first `shown` lines, if that changed.
- * @param {PaperUi['caption']} caption
+ * Draws a key tag from its left edge at a height: the key in a box, then the verb.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} label
+ * @param {string} verb
+ * @param {number} x
+ * @param {number} y middle
+ */
+function drawKeyTag(ctx, label, verb, x, y) {
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.font = KEY_FONT;
+  const box = ctx.measureText(label).width + 16;
+  ctx.beginPath();
+  ctx.roundRect(x, y - 13, box, 26, 4);
+  ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x + box / 2, y);
+  ctx.textAlign = 'left';
+  ctx.font = VERB_FONT;
+  ctx.fillText(verb, x + box + 8, y);
+}
+
+/**
+ * Builds a card's sheet: wraps its text once and sizes the paper to hold every line and the tag.
+ * @param {CanvasRenderingContext2D} probe
+ * @param {Card} card
+ * @returns {CardSheet}
+ */
+function createCard(probe, card) {
+  probe.font = `${CAPTION.size}px ${SERIF}`;
+  const lines = wrapWords(probe, card.text, CAPTION.width - 2 * CAPTION.pad);
+  const height = 2 * CAPTION.pad + CAPTION.header + lines.length * CAPTION.line + (card.tag ? CAPTION.tag : 0);
+  const sheet = createSheet(CAPTION.width, height);
+  sheet.mesh.visible = false;
+  return { card, sheet, lines };
+}
+
+/**
+ * The lines as they read with the first `shown` words: a mark without letters ("…") shows once a word before it does.
+ * @param {string[][]} lines
  * @param {number} shown
  */
-function drawCaption(caption, shown) {
-  const { sheet, lines } = caption;
-  if (sheet.drawn === String(shown)) return;
-  sheet.drawn = String(shown);
-  const { ctx, width, height } = sheet;
-  drawPaper(ctx, width, height, 11);
+function revealLines(lines, shown) {
+  let words = 0;
+  return lines.map((line) => line.filter((token) => {
+    const word = /[\p{L}\p{N}]/u.test(token);
+    if (word) words += 1;
+    return word ? words <= shown : words > 0 && words <= shown;
+  }).join(' '));
+}
+
+/**
+ * Draws a card's header: the date on the left, the section on the right.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Card} card
+ * @param {number} width
+ */
+function drawHeader(ctx, card, width) {
   ctx.fillStyle = INK;
   ctx.textBaseline = 'alphabetic';
   ctx.font = `600 15px ${SERIF}`;
   ctx.textAlign = 'left';
-  ctx.fillText(caption.date, CAPTION.pad, CAPTION.pad + 13);
+  ctx.fillText(card.date, CAPTION.pad, CAPTION.pad + 13);
   ctx.font = `italic 14px ${SERIF}`;
   ctx.textAlign = 'right';
   ctx.globalAlpha = 0.7;
-  ctx.fillText(caption.section, width - CAPTION.pad, CAPTION.pad + 13);
+  ctx.fillText(card.section, width - CAPTION.pad, CAPTION.pad + 13);
   ctx.globalAlpha = 1;
+}
+
+/**
+ * Draws a card with its first `shown` words, if that changed.
+ * @param {CardSheet} cs
+ * @param {number} shown
+ */
+function drawCard(cs, shown) {
+  const { sheet, card } = cs;
+  if (sheet.drawn === String(shown)) return;
+  sheet.drawn = String(shown);
+  const { ctx, width, height } = sheet;
+  drawPaper(ctx, width, height, 11);
+  drawHeader(ctx, card, width);
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.font = `${CAPTION.size}px ${SERIF}`;
   const top = CAPTION.pad + CAPTION.header;
-  lines.slice(0, shown).forEach((line, i) => ctx.fillText(line, CAPTION.pad, top + (i + 0.75) * CAPTION.line));
+  revealLines(cs.lines, shown).forEach((line, i) => ctx.fillText(line, CAPTION.pad, top + (i + 0.75) * CAPTION.line));
+  if (card.tag) {
+    const x = width - CAPTION.pad - measureKeyTag(ctx, card.tag.key, card.tag.verb);
+    drawKeyTag(ctx, card.tag.key, card.tag.verb, x, height - CAPTION.pad - CAPTION.tag / 2 + 4);
+  }
   sheet.texture.needsUpdate = true;
 }
 
@@ -159,67 +259,77 @@ function drawRing(ctx, x, y, fill) {
   ctx.lineWidth = 1.5;
   ctx.globalAlpha = 0.3;
   ctx.beginPath();
-  ctx.arc(x, y, 10, 0, 2 * Math.PI);
+  ctx.arc(x, y, PLATE.ring, 0, 2 * Math.PI);
   ctx.stroke();
   ctx.globalAlpha = 1;
   if (fill <= 0) return;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + fill * 2 * Math.PI);
+  ctx.arc(x, y, PLATE.ring, -Math.PI / 2, -Math.PI / 2 + fill * 2 * Math.PI);
   ctx.stroke();
 }
 
 /**
- * Draws the plate (the key, the verb and the ring) if the ring's fill changed.
+ * Draws the plate (the key, the verb and the ring of progress) if the ring's fill changed.
  * @param {PaperUi['plate']} plate
  * @param {number} fill 0-1
  */
 function drawPlate(plate, fill) {
   const { sheet } = plate;
-  const drawn = String(Math.round(fill * 24));
+  const drawn = String(Math.round(fill * 48));
   if (sheet.drawn === drawn) return;
   sheet.drawn = drawn;
   const { ctx, width, height } = sheet;
   drawPaper(ctx, width, height, 5);
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = INK;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(10, 12, 58, 26, 4);
-  ctx.stroke();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.font = `13px ${SERIF}`;
-  ctx.fillText(plate.key, 39, 25);
-  ctx.textAlign = 'left';
-  ctx.font = `italic 600 18px ${SERIF}`;
-  ctx.fillText(plate.verb, 76, 25);
-  drawRing(ctx, 130, 25, fill);
+  drawKeyTag(ctx, plate.label, plate.verb, PLATE.pad, height / 2);
+  drawRing(ctx, width - PLATE.pad - PLATE.ring, height / 2, fill);
   sheet.texture.needsUpdate = true;
 }
 
 /**
- * Builds the overlay for a story: the caption and the prompt plate.
- * @param {{ text: string, date: string, section: string, prompt: { key: string, verb: string } | null }} story
+ * Builds the prompt plate, wide enough for its key and verb.
+ * @param {CanvasRenderingContext2D} probe
+ * @param {{ kind: string, key: string, verb: string } | null} prompt
+ */
+function createPlate(probe, prompt) {
+  const label = prompt ? `${prompt.kind === 'hold' ? 'Hold ' : ''}${prompt.key}` : '';
+  const verb = prompt?.verb ?? '';
+  const width = Math.ceil(2 * PLATE.pad + measureKeyTag(probe, label, verb) + 12 + 2 * PLATE.ring);
+  const sheet = createSheet(width, PLATE.height);
+  sheet.mesh.visible = false;
+  return { sheet, label, verb, held: false, doneAge: Infinity, wobbleAge: Infinity };
+}
+
+/**
+ * Builds the overlay for a story: a sheet per caption card, and the prompt plate.
+ * @param {{ cards: Card[], prompt: { kind: string, key: string, verb: string } | null }} story
  * @returns {PaperUi}
  */
 export function createPaperUi(story) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
-  const caption = createCaption(story);
-  const plate = { sheet: createSheet(PLATE.width, PLATE.height), key: story.prompt?.key ?? '', verb: story.prompt?.verb ?? '', pressed: false, pressAge: 0, wobbleAge: Infinity };
-  plate.sheet.mesh.visible = false;
-  scene.add(caption.sheet.mesh, plate.sheet.mesh);
-  return { scene, camera, caption, plate };
+  const probe = createProbe();
+  const cards = new Map(story.cards.map((card) => [card.id, createCard(probe, card)]));
+  const plate = createPlate(probe, story.prompt);
+  for (const cs of cards.values()) scene.add(cs.sheet.mesh);
+  scene.add(plate.sheet.mesh);
+  return { scene, camera, cards, shown: { card: story.cards[0]?.id ?? '', words: 0 }, plate };
 }
 
 /**
- * The plate takes the key: it presses in and its ring fills.
+ * The key goes down on the plate: it presses in while held.
  * @param {PaperUi} ui
  */
 export function pressPlate(ui) {
-  ui.plate.pressed = true;
-  ui.plate.pressAge = 0;
+  ui.plate.held = true;
+}
+
+/**
+ * The key comes up: the plate springs back.
+ * @param {PaperUi} ui
+ */
+export function releasePlate(ui) {
+  ui.plate.held = false;
 }
 
 /**
@@ -235,63 +345,76 @@ export function wobblePlate(ui) {
  * @param {PaperUi} ui
  */
 export function resetPlate(ui) {
-  Object.assign(ui.plate, { pressed: false, pressAge: 0, wobbleAge: Infinity });
+  Object.assign(ui.plate, { held: false, doneAge: Infinity, wobbleAge: Infinity });
 }
 
 /**
- * How the plate looks now: ring fill, scale, sideways shake (CSS px) and opacity.
+ * How the plate looks now: scale, sideways shake (CSS px) and opacity.
  * @param {PaperUi['plate']} plate
+ * @param {boolean} waiting
  */
-function plateLook(plate) {
-  const press = plate.pressed ? Math.min(1, plate.pressAge / TIMING.fill) : 0;
+function plateLook(plate, waiting) {
   const wobble = Math.min(1, plate.wobbleAge / TIMING.wobble);
   const shake = wobble < 1 ? 5 * Math.sin(plate.wobbleAge * 45) * (1 - wobble) : 0;
-  const scale = 1 - 0.14 * Math.sin(Math.PI * press) - (wobble < 1 ? 0.08 * Math.sin(Math.PI * wobble) : 0);
-  const fade = plate.pressed ? (plate.pressAge - TIMING.fade) / (TIMING.gone - TIMING.fade) : 0;
-  return { fill: press, scale, shake, opacity: 1 - Math.min(1, Math.max(0, fade)) };
+  const scale = (plate.held && waiting ? 0.92 : 1) - (wobble < 1 ? 0.08 * Math.sin(Math.PI * wobble) : 0);
+  const fade = waiting ? 0 : (plate.doneAge - TIMING.fade) / (TIMING.gone - TIMING.fade);
+  return { scale, shake, opacity: 1 - Math.min(1, Math.max(0, fade)) };
 }
 
 /**
- * Ages the plate's press and wobble, then draws and places it beside a screen point.
+ * Ages the plate, then draws and places it beside a screen point: shown while the story waits, fading once the hold is done.
  * @param {PaperUi['plate']} plate
- * @param {{ x: number, y: number } | null} at CSS px, y up
- * @param {boolean} waiting whether the story waits for the key
+ * @param {PaperView} view
  * @param {{ width: number, height: number }} size
  * @param {number} dt
  */
-function updatePlate(plate, at, waiting, size, dt) {
-  plate.pressAge += dt;
+function updatePlate(plate, view, size, dt) {
+  plate.doneAge = view.waiting ? 0 : plate.doneAge + dt;
   plate.wobbleAge += dt;
   const { mesh } = plate.sheet;
-  mesh.visible = at !== null && (waiting || (plate.pressed && plate.pressAge < TIMING.gone));
+  const at = view.plateAt;
+  mesh.visible = at !== null && (view.waiting || (view.progress >= 1 && plate.doneAge < TIMING.gone));
   if (!at || !mesh.visible) return;
-  const look = plateLook(plate);
-  drawPlate(plate, look.fill);
-  const x = Math.min(size.width - PLATE.width / 2, at.x + PLATE.gap + PLATE.width / 2);
-  const y = Math.min(size.height - PLATE.height / 2, at.y + PLATE.gap);
+  const look = plateLook(plate, view.waiting);
+  drawPlate(plate, view.progress);
+  const { width, height } = plate.sheet;
+  const x = Math.min(size.width - width / 2, at.x + PLATE.gap + width / 2);
+  const y = Math.min(size.height - height / 2, at.y + PLATE.gap);
   mesh.position.set(x + look.shake, y, 0);
   mesh.scale.setScalar(look.scale);
   mesh.material.opacity = look.opacity;
 }
 
 /**
- * Lays out and draws the overlay for this frame.
+ * Shows one card at the bottom centre with its revealed words, and hides the others.
  * @param {PaperUi} ui
- * @param {{ width: number, height: number }} size CSS pixels
- * @param {number} shown caption lines to show
- * @param {{ x: number, y: number } | null} plateAt the prompted sailor's head on screen, or null
- * @param {boolean} waiting whether the story waits for the key
- * @param {number} dt
+ * @param {PaperView} view
+ * @param {{ width: number, height: number }} size
  */
-export function updatePaperUi(ui, size, shown, plateAt, waiting, dt) {
-  Object.assign(ui.camera, { right: size.width, top: size.height });
-  ui.camera.updateProjectionMatrix();
-  const { sheet } = ui.caption;
-  drawCaption(ui.caption, shown);
+function updateCards(ui, view, size) {
+  ui.shown = { card: view.card, words: view.shown };
+  for (const [id, cs] of ui.cards) cs.sheet.mesh.visible = id === view.card;
+  const cs = ui.cards.get(view.card);
+  if (!cs) return;
+  drawCard(cs, view.shown);
+  const { sheet } = cs;
   const fit = Math.min(1, (size.width - 2 * CAPTION.margin) / sheet.width);
   sheet.mesh.scale.setScalar(fit);
   sheet.mesh.position.set(size.width / 2, CAPTION.margin + (sheet.height * fit) / 2, 0);
-  updatePlate(ui.plate, plateAt, waiting, size, dt);
+}
+
+/**
+ * Lays out and draws the overlay for this frame.
+ * @param {PaperUi} ui
+ * @param {{ width: number, height: number }} size CSS pixels
+ * @param {PaperView} view
+ * @param {number} dt
+ */
+export function updatePaperUi(ui, size, view, dt) {
+  Object.assign(ui.camera, { right: size.width, top: size.height });
+  ui.camera.updateProjectionMatrix();
+  updateCards(ui, view, size);
+  updatePlate(ui.plate, view, size, dt);
 }
 
 /**

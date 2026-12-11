@@ -62,7 +62,7 @@ test('the flock passes inside the frame', (t) => {
   const cue = cueOf('flock');
   const settings = /** @type {any} */ (BIRDS[cue.id].settings);
   const birds = createFlock(settings, 1007);
-  const route = { ...flockPassRoute(leadAt(0), 0, { ...FLOCK_PASS, every: cue.seconds }), start: 0 };
+  const route = { ...flockPassRoute(leadAt(0), 0, { ...FLOCK_PASS, every: cue.seconds, ahead: cue.ahead ?? FLOCK_PASS.ahead }), start: 0 };
   const spans = settings.kinds.map((/** @type {string} */ id) => /** @type {any} */ (BIRDS[id].settings).span);
   for (const time of [1, 2.5, 3.5, 4.5, 6]) {
     const placed = placeBirds(birds, route, [], time);
@@ -77,11 +77,9 @@ test('the flock passes inside the frame', (t) => {
 
 test('the artefacts float inside the frame', (t) => {
   const cue = cueOf('drift');
-  const bow = PLAN.posts.find((p) => p.kind === cue.where);
-  const sign = cue.side === 'port' ? -1 : 1;
   cue.ids.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
     const spot = DRIFT_SPOTS[i % DRIFT_SPOTS.length];
-    const place = pointNear(leadAt(0), -(bow?.z ?? 0) + spot.ahead, sign * spot.out);
+    const place = pointNear(leadAt(0), spot.ahead, spot.starboard);
     const length = /** @type {any} */ (SEA_PROPS[id]).size.length;
     for (const since of [0, 2, 4]) {
       const s = seen(since, { ...place, y: 0 }, cue.at + since);

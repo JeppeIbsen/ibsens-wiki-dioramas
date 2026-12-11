@@ -25,6 +25,10 @@ export const SHOT_KINDS = {
  * @property {number} [bearingDeg] where the camera stands, seen from the target, relative to the
  *   target's heading: 90 is off the starboard beam, 270 off the port beam (default 100)
  * @property {number} [drift] orbit speed around the target, degrees per second (default 0)
+ * @property {number} [distance] overrides the kind's distance, metres
+ * @property {number} [elevationDeg] overrides the kind's elevation
+ * @property {number} [frameDeg] overrides how far below the frame's centre the target sits
+ * @property {number} [panDeg] turns the view right by this much, so the target sits left of centre (default 0)
  */
 
 /**
@@ -69,15 +73,15 @@ export function readShot(data) {
  * @returns {ShotPose}
  */
 export function computeShotPose(shot, target, t) {
-  const kind = SHOT_KINDS[shot.kind];
-  const bearing = target.headingDeg + (shot.options.bearingDeg ?? 100) + (shot.options.drift ?? 0) * t;
-  const toCamera = directionFromBearing(bearing, kind.elevationDeg);
+  const { bearingDeg = 100, drift = 0, panDeg = 0, ...own } = shot.options;
+  const kind = { ...SHOT_KINDS[shot.kind], ...own };
+  const toCamera = directionFromBearing(target.headingDeg + bearingDeg + drift * t, kind.elevationDeg);
+  const position = { x: target.x + toCamera.x * kind.distance, y: target.y + toCamera.y * kind.distance, z: target.z + toCamera.z * kind.distance };
   const lift = kind.distance * Math.tan(kind.frameDeg * DEG);
-  return {
-    position: { x: target.x + toCamera.x * kind.distance, y: target.y + toCamera.y * kind.distance, z: target.z + toCamera.z * kind.distance },
-    lookAt: { x: target.x, y: target.y + lift, z: target.z },
-    fovDeg: kind.fovDeg,
-  };
+  // Panning moves the look point to the right of the line of sight (right of v is (-v.z, v.x)).
+  const side = Math.tan(panDeg * DEG);
+  const lookAt = { x: target.x - (target.z - position.z) * side, y: target.y + lift, z: target.z + (target.x - position.x) * side };
+  return { position, lookAt, fovDeg: kind.fovDeg };
 }
 
 /**

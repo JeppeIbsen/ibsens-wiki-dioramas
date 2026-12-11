@@ -30,20 +30,20 @@ export const STORY = {
       id: 'birds',
       text: 'After 29 days out of sight of land, on 7 October 1492, the crew spotted "[i]mmense flocks of birds" …',
       cuts: [{ at: 0, camera: 'lowChase' }, { at: 6, camera: 'lowSide' }],
-      cues: [{ at: 3, do: 'flock', id: 'flock', over: 'santa-maria', seconds: 7 }],
+      cues: [{ at: 3, do: 'flock', id: 'flock', over: 'santa-maria', seconds: 7, ahead: 0 }],
     },
     {
       id: 'mutiny',
       text: 'On 10 October, Columbus quelled a mutiny …',
       cuts: [{ at: 0, camera: 'lowSide' }],
-      cues: [{ at: 0, do: 'gather', group: 'mutineers', ship: 'santa-maria', figure: 'crew', count: 5, place: 'amidships', level: 'main', pose: 'gather', toward: 'east' }],
+      cues: [{ at: 0, do: 'gather', group: 'mutineers', ship: 'santa-maria', figure: 'crew', count: 5, place: 'amidships', level: 'main', pose: 'point', toward: 90 }],
     },
     {
       id: 'artefacts',
       text: 'On the next day, they saw several artefacts floating up the sea, which caused them to believe that land was nearby.',
       cuts: [{ at: 0, camera: 'lowChase' }],
       cues: [
-        { at: 0, do: 'drift', ids: ['artefact-1', 'artefact-2', 'artefact-3', 'artefact-4'], near: 'camera', past: 'santa-maria', where: 'bow', side: 'port' },
+        { at: 0, do: 'drift', ids: ['artefact-1', 'artefact-2', 'artefact-3', 'artefact-4'], past: 'santa-maria' },
         { at: 5, do: 'point', group: 'spotters', ship: 'santa-maria', figure: 'crew', count: 3, post: 'rail', level: 'main', side: 'port', pose: 'point', toward: 'artefacts' },
         { at: 17, do: 'release', group: 'spotters' },
       ],
@@ -65,24 +65,33 @@ export const STORY = {
     decay: 0.08,
     drives: { do: 'return', group: 'mutineers' },
   },
-  // Metres ahead of and to starboard of the Santa María.
+  // Metres ahead of and to starboard of the Santa María: the others lead, so the low chase sees
+  // them ahead and right of her, as in Jeppe's screenshots.
   fleet: [
     { id: 'santa-maria', ahead: 0, starboard: 0 },
-    { id: 'pinta', ahead: 120, starboard: 150 },
-    { id: 'nina-gomera', ahead: -110, starboard: 90 },
+    { id: 'pinta', ahead: 220, starboard: 150 },
+    { id: 'nina-gomera', ahead: 100, starboard: 110 },
   ],
 };
 
 /**
- * The views by name (plan §7): kind, target, options. Provisional: all three are the M4 medium
- * shot off the Santa María's port beam until R2 matches them to Jeppe's screenshots.
+ * The views by name (plan §7): kind, target, options, matched by numbers to Jeppe's screenshots
+ * (fractions of the frame's height, the Santa María's masthead taken as 19.3 m):
+ * - highWide (great-camera-angle3): horizon 0.43, the ship 0.05 tall at the centre, 0.63 down, port quarter.
+ * - lowChase (great-camera-angleb, -4): horizon 0.46, the ship 0.20 tall, waterline 0.82 down, a third
+ *   from the left, seen from the port quarter; the others ahead and right of her.
+ * - lowSide (great-camera-angle2): horizon 0.47, the ship 0.32 tall at the centre, waterline 0.58 down, port side.
  * @type {Record<string, [string, string, import('../../../src/core/shot-pose.js').ShotOptions]>}
  */
 export const CAMERAS = {
-  highWide: ['medium', 'santa-maria', { bearingDeg: 270, drift: 0 }],
-  lowChase: ['medium', 'santa-maria', { bearingDeg: 270, drift: 0 }],
-  lowSide: ['medium', 'santa-maria', { bearingDeg: 270, drift: 0 }],
+  highWide: ['wide', 'santa-maria', { bearingDeg: 250, distance: 780, elevationDeg: 6.5, frameDeg: 4 }],
+  lowChase: ['medium', 'santa-maria', { bearingDeg: 205, distance: 183, elevationDeg: 10.8, frameDeg: 9.4, panDeg: 10 }],
+  lowSide: ['close', 'santa-maria', { bearingDeg: 255, distance: 112, elevationDeg: 3.4, frameDeg: 2.4 }],
 };
 
-/** Where the artefacts come into view: metres ahead of the bow and out from its side (Not stated). */
-export const DRIFT_SPOTS = [{ ahead: 9, out: 5 }, { ahead: 13, out: 9 }, { ahead: 18, out: 6 }, { ahead: 22, out: 11 }];
+/**
+ * Where the artefacts float when they come into view: metres ahead of and to starboard of the
+ * Santa María (Not stated). Off her port quarter, between her and the low chase camera, so they
+ * cross the bottom of that view as she sails past them.
+ */
+export const DRIFT_SPOTS = [{ ahead: -10, starboard: -18 }, { ahead: -4, starboard: -26 }, { ahead: -20, starboard: -14 }, { ahead: -2, starboard: -34 }];
