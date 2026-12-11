@@ -85,13 +85,14 @@ export const BIRDS = {
 /**
  * On the sea (ocean-sky): the floating artefacts, plain dark shapes as main names nothing, and the
  * light "like a little wax candle rising and falling". Shapes, sizes, the light's distance, rise
- * and how long it shows are Not stated.
+ * and how long it shows are Not stated. The two smallest grew in M4 R4 (lump 0.7 to 1.0 m, short
+ * bar 0.9 to 1.2 m) so all four read at 40 px or more in the low side view.
  */
 export const SEA_PROPS = {
   'artefact-1': artefact({ shape: 'bar', length: 1.5, tags: ['sea.artefacts'] }),
   'artefact-2': artefact({ shape: 'slab', length: 1.1, tags: ['sea.artefacts'] }),
-  'artefact-3': artefact({ shape: 'lump', length: 0.7, tags: ['sea.artefacts'] }),
-  'artefact-4': artefact({ shape: 'bar', length: 0.9, tags: ['sea.artefacts'] }),
+  'artefact-3': artefact({ shape: 'lump', length: 1.0, tags: ['sea.artefacts'] }),
+  'artefact-4': artefact({ shape: 'bar', length: 1.2, tags: ['sea.artefacts'] }),
   'light': glow({ colour: 'candle', pixels: 9, distance: 6000, bearingDeg: 20, height: 3, rise: 10, period: 3.2, lasts: 24, tags: ['light.candle'] }),
 };
 

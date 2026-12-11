@@ -30,7 +30,7 @@ export const STORY = {
       id: 'birds',
       text: 'After 29 days out of sight of land, on 7 October 1492, the crew spotted "[i]mmense flocks of birds" …',
       cuts: [{ at: 0, camera: 'lowChase' }, { at: 6, camera: 'lowSide' }],
-      cues: [{ at: 3, do: 'flock', id: 'flock', over: 'santa-maria', seconds: 7, ahead: 0 }],
+      cues: [{ at: 3, do: 'flock', id: 'flock', over: 'santa-maria', seconds: 7, ahead: -10 }],
     },
     {
       id: 'mutiny',
@@ -41,11 +41,11 @@ export const STORY = {
     {
       id: 'artefacts',
       text: 'On the next day, they saw several artefacts floating up the sea, which caused them to believe that land was nearby.',
-      cuts: [{ at: 0, camera: 'lowChase' }],
+      cuts: [{ at: 0, camera: 'lowSide' }],
       cues: [
         { at: 0, do: 'drift', ids: ['artefact-1', 'artefact-2', 'artefact-3', 'artefact-4'], past: 'santa-maria' },
         { at: 5, do: 'point', group: 'spotters', ship: 'santa-maria', figure: 'crew', count: 3, post: 'rail', level: 'main', side: 'port', pose: 'point', toward: 'artefacts' },
-        { at: 17, do: 'release', group: 'spotters' },
+        { at: 10, do: 'release', group: 'spotters' },
       ],
     },
     { id: 'end', text: '', cuts: [{ at: 0, camera: 'highWide' }], cues: [] },
@@ -91,7 +91,8 @@ export const CAMERAS = {
 
 /**
  * Where the artefacts float when they come into view: metres ahead of and to starboard of the
- * Santa María (Not stated). Off her port quarter, between her and the low chase camera, so they
- * cross the bottom of that view as she sails past them.
+ * Santa María (Not stated). Off her port beam, 46-65 m out, between her and the low side camera, so
+ * they float through its foreground, left to right as she sails on, 40-55 px long at 1080p, right
+ * of the article panel and above the caption card; all but the first are gone after about 9 s.
  */
-export const DRIFT_SPOTS = [{ ahead: -10, starboard: -18 }, { ahead: -4, starboard: -26 }, { ahead: -20, starboard: -14 }, { ahead: -2, starboard: -34 }];
+export const DRIFT_SPOTS = [{ ahead: -4, starboard: -50 }, { ahead: -12, starboard: -58 }, { ahead: -12, starboard: -65 }, { ahead: -8, starboard: -54 }];

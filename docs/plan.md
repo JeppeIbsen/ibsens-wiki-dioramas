@@ -365,10 +365,10 @@ It plays like reading the article while the imagination runs. Data:
      point back east. Prompt: hold Space, *Quell the mutiny*, beside Columbus. While it is held
      the sailors return to their posts one by one; on release progress sinks slowly and they
      drift back out. No method is shown. When all are back, the story goes on.
-  3. **Artefacts** (about 21 s): the low chase view. "On the next day, they saw several artefacts
+  3. **Artefacts** (about 21 s): the low side view. "On the next day, they saw several artefacts
      floating up the sea, which caused them to believe that land was nearby." The dark objects
-     float right past the camera in the foreground, large, and the sailors at the rail point at
-     them.
+     float right past the camera in the foreground, 40–55 px long at 1080p, and the sailors at the
+     rail point at them.
   4. **End** (high wide): the fleet sails on west. Enter replays.
 - **Article panel:** the article from the departure sentence through the "First landing in the
   Americas" paragraph, with its headings; the highlight follows the caption (§6).
@@ -469,7 +469,7 @@ Each milestone is a GitHub issue. Only the next one is detailed.
 | M1 (#2) | Ocean, sky, camera | done | 3.1 |
 | M2 (#3) | Shape kit and ships | done | 4.6 |
 | M3 (#4) | Figures, birds, effects | done | 7.6 |
-| M4 (#5) | Story 1, "Signs of land" (§9.1) | revising (R1–R4) | |
+| M4 (#5) | Story 1, "Signs of land" (§9.1) | done | |
 | M5 (#6) | Sound for "Signs of land": sea and wind bed, bird calls, mute | after M4 | |
 | M6 (#7) | Story 2, "Land!" (§9.2) | later | |
 | M7 (#8) | Sonnet trial: one story, content only, tokens compared with M6 | later | |

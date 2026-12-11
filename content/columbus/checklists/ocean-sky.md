@@ -32,8 +32,8 @@ Scale: the medium shot is about 0.17 m per pixel, so waves under about 0.35 m, r
 - Cloud cover amount and time of day for clouds → a few small clouds by day, none at night
 - Wind strength → moderate; sails full, no reefing
 - Number and position of the artefacts → three to five, scattered
-- What the artefacts are, their shape and size → plain dark shapes nobody could name (a bar, a slab, a lump), 0.7 to 1.5 m; they bob on the waves and creep downwind while the ships pass them
-- Artefacts in "Signs of land" → all four, floating in from 12 s, 9–22 m ahead of the Santa María's bow and 5–11 m off her port side, so she sails past them; at the story camera each is about 4–9 px long.
+- What the artefacts are, their shape and size → plain dark shapes nobody could name (two bars, a slab, a lump), 1.0 to 1.5 m (the lump and the short bar were enlarged from 0.7 and 0.9 m so they read in the low side view); they bob on the waves and creep downwind while the ships pass them
+- Artefacts in "Signs of land" → all four, appearing as the artefacts part begins, 46–65 m off the Santa María's port beam (4–12 m astern of her midships), between her and the low side camera. They float through its foreground from left to right as she sails on, right of the article panel and above the caption card, about 42–52 px long; three are out of frame after about 9 s, the last after about 12 s.
 - Whether the candle light was seen from the Santa María deck or aloft → one dot at the horizon, ahead
 - The light's distance, size and motion → about 6 km ahead, 20° to starboard of the bow, the windward side, so the sails (which swing to port in the northeast wind) do not hide it; a warm dot of 9 px with a soft halo; it rises and falls about 10 m (3 px) every 3 s, flickers, and fades out after about 24 s
 - Seaweed or other sea features → none drawn

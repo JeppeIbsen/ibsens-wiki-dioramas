@@ -105,3 +105,11 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   Small things need a closer shot or a story-driven prompt plate to be noticed.
 - M4: Hotkeys listen on `window`; a keydown dispatched on `document` bubbles there too, so
   dispatching on both toggles F3 twice. Dispatch once, on `window`.
+- M4 R4: Something the viewer must notice needs about 40 px at 1080p. In the low side view (7 m up)
+  the sea 45-65 m out is the foreground: a 1 m object there is 40-50 px, below the ship and above
+  the caption card. Place it by projecting candidate spots (`projectPoint`) before touching sizes.
+- M4 R4: The camera follows the ship, so world-fixed things cross the frame at her speed: at 50 m
+  out, 3 m/s is about 100 px a second. Time a part's cues (who points, and until when) to that.
+- M4 R4: With the article panel and the caption card on screen, "in frame" is not enough. Frame
+  checks also keep things out of `panelRect` and the card; render/ cannot run in node, so the
+  test copies both rectangles.

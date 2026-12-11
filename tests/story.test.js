@@ -130,8 +130,8 @@ test('story: parts play in order, wait at the mutiny, then go on to the end; rep
   run(clock, 60, log);
   assert.deepEqual([clock.phase, clock.t], ['end', 47]);
   assert.deepEqual(log.parts, ['birds', 'mutiny', 'artefacts', 'end']);
-  assert.deepEqual(log.fired, [3, 19, 26, 31, 43]);
-  assert.deepEqual(log.views, ['lowChase', 'lowSide', 'lowChase', 'highWide']);
+  assert.deepEqual(log.fired, [3, 19, 26, 31, 36]);
+  assert.deepEqual(log.views, ['lowChase', 'lowSide', 'highWide']);
   replayStory(clock);
   assert.deepEqual([clock.t, clock.introT, clock.phase, clock.progress, clock.held], [0, 0, 'intro', 0, false]);
 });
