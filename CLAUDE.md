@@ -13,6 +13,8 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 ## Run
 - Serve: `npm run serve`, then open http://localhost:8080 (ES modules do not load from file://).
 - Tests: `npm test` (node --test). Run them before every commit.
+- API map: `npm run api` regenerates `docs/api.md`; run it after changing exports.
+- Tokens: `node tools/token-audit.js <session.jsonl> <session-dir>` (optional `--from`/`--to` ISO) for the PR's token report.
 - Visual checks are numbers and tests (plan §10). No screenshots without asking Jeppe first.
 
 ## Rules (details in plan §11 and §12)
@@ -38,9 +40,10 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
 - Keep `ATTRIBUTION.md` and the in-app credits current (CC BY-SA 4.0 for `content/`).
 
 ## Token rules (plan §12)
-- Few tokens is a primary goal. A milestone is one story: build only what its one fixed camera
-  shows, for about twice the text's reading time (at most about 20 s). No extra cameras, night,
-  demo cycles, sheet views or variants unless the text or Jeppe asks.
+- Few tokens is a primary goal. A milestone is one story: build only what its cuts between
+  Jeppe's favourite views (high wide, low chase, low side; plan §7) show at story moments, no
+  other angles, for about 4× the text's reading time. No night, demo cycles, sheet views or
+  variants unless the text or Jeppe asks.
 - Each step runs as a subagent with a fresh context (this file, the issue, `docs/api.md`) and ends
   with a commit and a hand-off of at most 200 words.
 - Batch tool calls; write each file once. Load the Chrome tools at the start of a session or not at all.
@@ -95,3 +98,18 @@ scenes. First article: Voyages of Christopher Columbus. No dependencies, no buil
   the frame loop clamps t and dt at 0.
 - M3 token audit: 7.6M input-token equivalents, mostly from one ever-growing context, screenshot
   tuning, and scope nobody asked for (camera angles, night, an 80 s demo cycle). Hence the token rules.
+- M4: Frame checks need no three.js: `core/shot-pose.js` `projectPoint` projects a world point
+  through a shot pose. Keep story placement data (like `DRIFT_SPOTS`) in the story file, not in
+  `main.js`, so node tests can read it (`tests/story-frame.test.js`).
+- M4: At the medium shot (340 m) a sailor is about 9 px tall, an artefact 4-9 px and a bird 2-11 px.
+  Small things need a closer shot or a story-driven prompt plate to be noticed.
+- M4: Hotkeys listen on `window`; a keydown dispatched on `document` bubbles there too, so
+  dispatching on both toggles F3 twice. Dispatch once, on `window`.
+- M4 R4: Something the viewer must notice needs about 40 px at 1080p. In the low side view (7 m up)
+  the sea 45-65 m out is the foreground: a 1 m object there is 40-50 px, below the ship and above
+  the caption card. Place it by projecting candidate spots (`projectPoint`) before touching sizes.
+- M4 R4: The camera follows the ship, so world-fixed things cross the frame at her speed: at 50 m
+  out, 3 m/s is about 100 px a second. Time a part's cues (who points, and until when) to that.
+- M4 R4: With the article panel and the caption card on screen, "in frame" is not enough. Frame
+  checks also keep things out of `panelRect` and the card; render/ cannot run in node, so the
+  test copies both rectangles.

@@ -25,6 +25,10 @@ export const SHOT_KINDS = {
  * @property {number} [bearingDeg] where the camera stands, seen from the target, relative to the
  *   target's heading: 90 is off the starboard beam, 270 off the port beam (default 100)
  * @property {number} [drift] orbit speed around the target, degrees per second (default 0)
+ * @property {number} [distance] overrides the kind's distance, metres
+ * @property {number} [elevationDeg] overrides the kind's elevation
+ * @property {number} [frameDeg] overrides how far below the frame's centre the target sits
+ * @property {number} [panDeg] turns the view right by this much, so the target sits left of centre (default 0)
  */
 
 /**
@@ -69,15 +73,15 @@ export function readShot(data) {
  * @returns {ShotPose}
  */
 export function computeShotPose(shot, target, t) {
-  const kind = SHOT_KINDS[shot.kind];
-  const bearing = target.headingDeg + (shot.options.bearingDeg ?? 100) + (shot.options.drift ?? 0) * t;
-  const toCamera = directionFromBearing(bearing, kind.elevationDeg);
+  const { bearingDeg = 100, drift = 0, panDeg = 0, ...own } = shot.options;
+  const kind = { ...SHOT_KINDS[shot.kind], ...own };
+  const toCamera = directionFromBearing(target.headingDeg + bearingDeg + drift * t, kind.elevationDeg);
+  const position = { x: target.x + toCamera.x * kind.distance, y: target.y + toCamera.y * kind.distance, z: target.z + toCamera.z * kind.distance };
   const lift = kind.distance * Math.tan(kind.frameDeg * DEG);
-  return {
-    position: { x: target.x + toCamera.x * kind.distance, y: target.y + toCamera.y * kind.distance, z: target.z + toCamera.z * kind.distance },
-    lookAt: { x: target.x, y: target.y + lift, z: target.z },
-    fovDeg: kind.fovDeg,
-  };
+  // Panning moves the look point to the right of the line of sight (right of v is (-v.z, v.x)).
+  const side = Math.tan(panDeg * DEG);
+  const lookAt = { x: target.x - (target.z - position.z) * side, y: target.y + lift, z: target.z + (target.x - position.x) * side };
+  return { position, lookAt, fovDeg: kind.fovDeg };
 }
 
 /**
@@ -89,4 +93,25 @@ export function computeShotPose(shot, target, t) {
 export function pixelsPerMetre(kindName, viewportHeight) {
   const kind = SHOT_KINDS[kindName];
   return viewportHeight / (2 * kind.distance * Math.tan((kind.fovDeg / 2) * DEG));
+}
+
+/**
+ * Where a world point shows from a shot pose: pixels from the viewport's top left, its depth along
+ * the view (negative: behind the camera), and the focal length in pixels (size = metres × focal / depth).
+ * @param {ShotPose} pose
+ * @param {{ x: number, y: number, z: number }} p
+ * @param {{ width: number, height: number }} size pixels
+ */
+export function projectPoint(pose, p, size) {
+  const sub = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  const dot = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const unit = (/** @type {typeof p} */ a) => { const n = Math.sqrt(dot(a, a)); return { x: a.x / n, y: a.y / n, z: a.z / n }; };
+  const cross = (/** @type {typeof p} */ a, /** @type {typeof p} */ b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  const forward = unit(sub(pose.lookAt, pose.position));
+  const right = unit(cross(forward, { x: 0, y: 1, z: 0 }));
+  const up = cross(right, forward);
+  const d = sub(p, pose.position);
+  const depth = dot(d, forward);
+  const focal = size.height / 2 / Math.tan((pose.fovDeg / 2) * DEG);
+  return { x: size.width / 2 + (focal * dot(d, right)) / depth, y: size.height / 2 - (focal * dot(d, up)) / depth, depth, focal };
 }
